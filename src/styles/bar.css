@@ -119,6 +119,12 @@
 	box-shadow: 0 0 8px var(--color-accent-glow);
 }
 
+.workspaces-unavailable {
+	color: var(--color-text-dim);
+	font-size: 10px;
+	white-space: nowrap;
+}
+
 .window-list {
 	display: flex;
 	align-items: center;

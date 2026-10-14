@@ -52,5 +52,8 @@ pub fn quit_app(app: AppHandle) {
 
 #[tauri::command]
 pub fn restart_app(app: AppHandle) {
+    // restart() exits the process without destroying windows, so release
+    // the reserved screen area first.
+    crate::appbar::unregister();
     app.restart();
 }

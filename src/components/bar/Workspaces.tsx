@@ -28,6 +28,15 @@ function Workspaces({ workspaces, windows }: Props) {
 		switchTo(((active - 1 + step + count) % count) + 1);
 	};
 
+	// `error` is only set once a connection attempt has actually failed.
+	if (!workspaces.available && workspaces.error) {
+		return (
+			<span className="workspaces-unavailable" title={workspaces.error}>
+				workspaces unavailable on this Windows build
+			</span>
+		);
+	}
+
 	return (
 		<nav className="workspaces" onWheel={onWheel}>
 			{Array.from({ length: count }, (_, index) => index + 1).map(

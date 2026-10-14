@@ -13,8 +13,9 @@
     "windows": [
       {
         "title": "Riftwalker",
-        "width": 1920,
+        "width": 800,
         "height": 40,
+        "visible": false,
         "decorations": false,
         "transparent": true,
         "resizable": false,

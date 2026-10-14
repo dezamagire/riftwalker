@@ -38,10 +38,6 @@ pub fn run() {
                 .get_webview_window("main")
                 .expect("main window not found");
 
-            window.set_position(tauri::Position::Physical(
-                tauri::PhysicalPosition { x: 0, y: 0 },
-            ))?;
-
             window.set_always_on_top(true)?;
 
             let handle = window.window_handle()?;
@@ -49,17 +45,27 @@ pub fn run() {
             if let RawWindowHandle::Win32(handle) = handle.as_raw() {
                 let hwnd = HWND(handle.hwnd.get() as *mut std::ffi::c_void);
 
+                // Everything below fails soft: the bar still runs, and the
+                // workspace worker reports unavailability to the frontend.
                 println!("SETUP: registering appbar");
-                appbar::register(hwnd, 1920, 40)?;
-                println!("SETUP: appbar registered");
+                match appbar::register(hwnd) {
+                    Ok(()) => println!("SETUP: appbar registered"),
+                    Err(error) => eprintln!("SETUP: appbar registration failed: {error}"),
+                }
 
                 println!("SETUP: initializing desktops");
-                desktops::init(hwnd)?;
-                println!("SETUP: desktops initialized");
+                match desktops::init(hwnd) {
+                    Ok(()) => println!("SETUP: desktops initialized"),
+                    Err(error) => eprintln!("SETUP: desktops unavailable: {error}"),
+                }
 
                 println!("SETUP: pinning window");
-                desktops::pin_window(hwnd)?;
-                println!("SETUP: window pinned");
+                match desktops::pin_window(hwnd) {
+                    Ok(()) => println!("SETUP: window pinned"),
+                    Err(error) => eprintln!(
+                        "SETUP: pinning failed, bar may not follow desktop switches: {error}"
+                    ),
+                }
 
                 unsafe {
                     let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
@@ -109,8 +115,17 @@ thread::spawn(move || {
     }
 });
 
+            window.show()?;
+
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Riftwalker");
+        .build(tauri::generate_context!())
+        .expect("error while building Riftwalker")
+        .run(|_app, event| {
+            // WM_DESTROY normally unregisters already; this covers exits
+            // that skip window destruction.
+            if let tauri::RunEvent::Exit = event {
+                appbar::unregister();
+            }
+        });
 }

@@ -32,7 +32,9 @@ function Bar() {
 
 				<Workspaces workspaces={workspaces} windows={windows} />
 
-				<WindowList windows={windows} active={workspaces.active} />
+				{workspaces.available && (
+					<WindowList windows={windows} active={workspaces.active} />
+				)}
 			</div>
 
 			<div className="bar-center">
