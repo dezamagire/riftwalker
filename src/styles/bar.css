@@ -1,0 +1,121 @@
+.bar {
+	user-select: none;
+
+	position: fixed;
+	left: 0;
+	top: 0;
+
+	width: 100%;
+	height: 40px;
+
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+
+	padding: 0 12px;
+
+	/* --bg-opacity scales the theme surface's own alpha; 100% = theme default */
+	background: color-mix(
+		in srgb,
+		var(--color-surface) var(--bg-opacity),
+		transparent
+	);
+
+	border: 1px solid var(--color-border);
+	border-radius: 10px;
+
+	box-shadow: var(--shadow-bar), var(--shadow-inset);
+}
+
+.bar-left,
+.bar-right,
+.bar-center,
+.workspaces,
+.brand {
+	display: flex;
+	align-items: center;
+}
+
+.bar-left {
+	gap: 16px;
+}
+
+.brand {
+	gap: 8px;
+	padding-right: 16px;
+
+	border-right: 1px solid var(--color-border-subtle);
+
+	font-size: 11px;
+	letter-spacing: 0.15em;
+}
+
+.rift-icon {
+	color: var(--color-accent);
+
+	font-size: 18px;
+
+	text-shadow: 0 0 14px var(--color-accent-icon-glow);
+}
+
+.workspaces {
+	gap: 4px;
+}
+
+.workspaces button {
+	width: 28px;
+	height: 28px;
+
+	border: 0;
+	border-radius: 6px;
+
+	background: transparent;
+	color: var(--color-text-dim);
+
+	cursor: pointer;
+}
+
+.workspaces button:hover {
+	background: var(--color-surface-hover);
+	color: var(--color-text);
+}
+
+.workspaces button.active {
+	color: var(--color-text-active);
+
+	background: var(--color-accent-muted);
+
+	border: 1px solid var(--color-border-active);
+
+	box-shadow: 0 0 16px var(--color-accent-glow);
+}
+
+.bar-center {
+	gap: 20px;
+
+	color: var(--color-text-muted);
+	font-size: 11px;
+}
+
+.bar-right {
+	justify-self: end;
+
+	gap: 18px;
+
+	color: var(--color-text-dim);
+	font-size: 10px;
+}
+
+.bar {
+	border-width: var(--border-width);
+	border-radius: var(--border-radius);
+}
+
+.foreground-app {
+	font-family: inherit;
+	font-size: 11px;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+	user-select: none;
+}

@@ -1,0 +1,52 @@
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+@import "./themes/void.css";
+@import "./themes/nord.css";
+@import "./themes/catppuccin.css";
+@import "./themes/rosepine.css";
+@import "./themes/gruvbox.css";
+@import "./themes/jade.css";
+@import "./themes/tokyonight.css";
+@import "./themes/everforest.css";
+@import "./themes/kanagawa.css";
+@import "./themes/dracula.css";
+
+:root {
+	--border-width: 1px;
+	--border-radius: 8px;
+	--bg-opacity: 100%;
+	font-family: var(--font-mono);
+	color: var(--color-text);
+	background: transparent;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+	margin: 0;
+	width: 100%;
+	height: 100%;
+	background: transparent;
+	border: none;
+	outline: none;
+}
+
+body {
+	min-width: 100vw;
+	min-height: 100vh;
+}
+
+button {
+	font: inherit;
+}
+
+.app {
+	width: 100%;
+	height: 100%;
+	background: transparent;
+}

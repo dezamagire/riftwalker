@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# rust-analyzer build dir
+src-tauri/target-ra/
