@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getState, switchDesktop, type WorkspaceState } from "../lib/ipc.ts";
 
 const openThemePicker = async () => {
 	const picker = await WebviewWindow.getByLabel("theme-picker");
@@ -16,9 +17,28 @@ const openThemePicker = async () => {
 
 function Bar() {
 	const [activeWorkspace, setActiveWorkspace] = useState(1);
+	const [workspaceCount, setWorkspaceCount] = useState(4);
 	const [foregroundApp, setForegroundApp] = useState("");
 
 	useEffect(() => {
+		const applyWorkspaces = (workspaces: WorkspaceState) => {
+			if (!workspaces.available) return;
+			setActiveWorkspace(workspaces.active);
+			setWorkspaceCount(workspaces.count);
+		};
+
+		getState()
+			.then((state) => {
+				applyWorkspaces(state.workspaces);
+				setForegroundApp(state.foregroundApp);
+			})
+			.catch((error) => console.error("get_state failed:", error));
+
+		const unlistenWorkspaceState = listen<WorkspaceState>(
+			"workspace-state",
+			(event) => applyWorkspaces(event.payload),
+		);
+
 		const unlistenForegroundApp = listen<string>(
 			"foreground-app",
 			(event) => {
@@ -34,6 +54,7 @@ function Bar() {
 		);
 
 		return () => {
+			unlistenWorkspaceState.then((fn) => fn());
 			unlistenWorkspace.then((fn) => fn());
 			unlistenForegroundApp.then((fn) => fn());
 		};
@@ -50,11 +71,19 @@ function Bar() {
 				</div>
 
 				<nav className="workspaces">
-					{[1, 2, 3, 4].map((workspace) => (
+					{Array.from(
+						{ length: workspaceCount },
+						(_, index) => index + 1,
+					).map((workspace) => (
 						<button
 							key={workspace}
 							className={
 								activeWorkspace === workspace ? "active" : ""
+							}
+							onClick={() =>
+								switchDesktop(workspace - 1).catch((error) =>
+									console.error("switch_desktop failed:", error),
+								)
 							}
 						>
 							{workspace}

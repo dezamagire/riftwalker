@@ -619,6 +619,125 @@ pub fn switch_desktop(index: usize) -> Result<()> {
     }
 }
 
+/* Long-lived connection (used by the workspace worker thread) */
+
+pub fn connect() -> Result<IVirtualDesktopManagerInternal> {
+    unsafe {
+        let shell: IServiceProvider = CoCreateInstance(
+            &CLSID_IMMERSIVE_SHELL,
+            None,
+            CLSCTX_ALL,
+        )?;
+
+        shell.query_service(&CLSID_VIRTUAL_DESKTOP_MANAGER_INTERNAL)
+    }
+}
+
+unsafe fn desktop_id(desktop: &IVirtualDesktop) -> Result<GUID> {
+    let mut id = GUID::zeroed();
+
+    ((*desktop.vtable()).GetId)(desktop.as_raw(), &mut id).ok()?;
+
+    Ok(id)
+}
+
+unsafe fn desktop_array(
+    internal: &IVirtualDesktopManagerInternal,
+) -> Result<(IObjectArray, u32)> {
+    let mut desktops_ptr = std::ptr::null_mut();
+
+    ((*internal.vtable()).GetDesktops)(internal.as_raw(), &mut desktops_ptr)
+        .ok()?;
+
+    if desktops_ptr.is_null() {
+        return Err(windows::core::Error::from_hresult(
+            HRESULT(0x80004003u32 as i32),
+        ));
+    }
+
+    let desktops = IObjectArray::from_raw(desktops_ptr);
+    let mut count = 0u32;
+
+    ((*desktops.vtable()).GetCount)(desktops.as_raw(), &mut count).ok()?;
+
+    Ok((desktops, count))
+}
+
+unsafe fn desktop_at(desktops: &IObjectArray, index: u32) -> Result<IVirtualDesktop> {
+    let mut desktop_ptr = std::ptr::null_mut();
+
+    ((*desktops.vtable()).GetAt)(
+        desktops.as_raw(),
+        index,
+        &IID_VIRTUAL_DESKTOP,
+        &mut desktop_ptr,
+    )
+    .ok()?;
+
+    if desktop_ptr.is_null() {
+        return Err(windows::core::Error::from_hresult(
+            HRESULT(0x80004003u32 as i32),
+        ));
+    }
+
+    Ok(IVirtualDesktop::from_raw(desktop_ptr))
+}
+
+/// Desktop IDs in Task View order, plus the index of the current desktop.
+pub fn desktop_ids(
+    internal: &IVirtualDesktopManagerInternal,
+) -> Result<(Vec<GUID>, usize)> {
+    unsafe {
+        let mut current_ptr = std::ptr::null_mut();
+
+        ((*internal.vtable()).GetCurrentDesktop)(
+            internal.as_raw(),
+            &mut current_ptr,
+        )
+        .ok()?;
+
+        if current_ptr.is_null() {
+            return Err(windows::core::Error::from_hresult(
+                HRESULT(0x80004003u32 as i32),
+            ));
+        }
+
+        let current_id = desktop_id(&IVirtualDesktop::from_raw(current_ptr))?;
+
+        let (desktops, count) = desktop_array(internal)?;
+        let mut ids = Vec::with_capacity(count as usize);
+
+        for index in 0..count {
+            ids.push(desktop_id(&desktop_at(&desktops, index)?)?);
+        }
+
+        let current = ids.iter().position(|id| *id == current_id).unwrap_or(0);
+
+        Ok((ids, current))
+    }
+}
+
+pub fn switch_with(
+    internal: &IVirtualDesktopManagerInternal,
+    index: usize,
+) -> Result<()> {
+    unsafe {
+        let (desktops, count) = desktop_array(internal)?;
+
+        if index >= count as usize {
+            return Err(windows::core::Error::new(
+                HRESULT(0x80070057u32 as i32),
+                "Invalid virtual desktop index",
+            ));
+        }
+
+        let desktop = desktop_at(&desktops, index as u32)?;
+
+        ((*internal.vtable()).SwitchDesktop)(internal.as_raw(), desktop.as_raw())
+            .ok()
+    }
+}
+
 /* Pin current window */
 
 pub fn pin_window(hwnd: HWND) -> Result<()> {

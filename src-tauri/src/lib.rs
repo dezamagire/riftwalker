@@ -1,7 +1,9 @@
 mod appbar;
+mod commands;
 mod desktops;
 mod foreground;
 mod hotkeys;
+mod workspaces;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use tauri::Manager;
@@ -17,7 +19,17 @@ use std::time::Duration;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let (workspace_state, workspace_worker) = workspaces::new();
+
     tauri::Builder::default()
+        .manage(workspace_state)
+        .manage(commands::Foreground::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::get_state,
+            commands::switch_desktop,
+            commands::quit_app,
+            commands::restart_app,
+        ])
         .setup(|app| {
             let window = app
                 .get_webview_window("main")
@@ -60,6 +72,8 @@ pub fn run() {
 
             println!("SETUP: starting hotkeys");
             hotkeys::start(app.handle().clone());
+
+            workspaces::start(app.handle(), workspace_worker);
             println!("SETUP: complete");
 
             let app_handle = app.handle().clone();
@@ -73,6 +87,9 @@ thread::spawn(move || {
                 last_app = app_name.clone();
 
                 println!("FOREGROUND APP: {}", app_name);
+
+                *app_handle.state::<commands::Foreground>().0.lock().unwrap() =
+                    app_name.clone();
 
                 if let Err(error) =
                     app_handle.emit("foreground-app", app_name)
