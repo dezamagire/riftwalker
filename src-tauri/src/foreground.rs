@@ -26,10 +26,18 @@ pub fn get_foreground_app() -> Option<String> {
 
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
 
-        if pid == 0 {
-            return None;
-        }
+        process_name(pid)
+    }
+}
 
+/// Executable name without ".exe". None for pid 0 or processes we can't open
+/// (e.g. elevated ones).
+pub fn process_name(pid: u32) -> Option<String> {
+    if pid == 0 {
+        return None;
+    }
+
+    unsafe {
         let process = OpenProcess(
             PROCESS_QUERY_INFORMATION | PROCESS_VM_READ,
             false,

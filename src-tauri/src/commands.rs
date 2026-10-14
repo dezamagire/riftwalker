@@ -1,3 +1,4 @@
+use crate::appwindows::{self, AppWindow};
 use crate::workspaces::{WorkspaceState, Workspaces};
 
 use std::sync::Mutex;
@@ -13,6 +14,7 @@ pub struct Foreground(pub Mutex<String>);
 #[serde(rename_all = "camelCase")]
 pub struct BarState {
     workspaces: WorkspaceState,
+    windows: Vec<AppWindow>,
     foreground_app: String,
 }
 
@@ -23,6 +25,7 @@ pub fn get_state(
 ) -> BarState {
     BarState {
         workspaces: workspaces.snapshot(),
+        windows: workspaces.windows(),
         foreground_app: foreground.0.lock().unwrap().clone(),
     }
 }
@@ -35,6 +38,11 @@ pub fn switch_desktop(
     workspaces: State<'_, Workspaces>,
 ) -> Result<(), String> {
     workspaces.switch(index)
+}
+
+#[tauri::command]
+pub fn focus_window(hwnd: isize) -> Result<(), String> {
+    appwindows::focus(hwnd)
 }
 
 #[tauri::command]

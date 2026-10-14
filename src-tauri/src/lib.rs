@@ -1,8 +1,10 @@
 mod appbar;
+mod appwindows;
 mod commands;
 mod desktops;
 mod foreground;
 mod hotkeys;
+mod sysstats;
 mod workspaces;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -27,6 +29,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_state,
             commands::switch_desktop,
+            commands::focus_window,
             commands::quit_app,
             commands::restart_app,
         ])
@@ -74,6 +77,7 @@ pub fn run() {
             hotkeys::start(app.handle().clone());
 
             workspaces::start(app.handle(), workspace_worker);
+            sysstats::start(app.handle().clone());
             println!("SETUP: complete");
 
             let app_handle = app.handle().clone();

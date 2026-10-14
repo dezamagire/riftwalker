@@ -1,0 +1,152 @@
+use crate::foreground;
+
+use std::collections::HashMap;
+
+use serde::Serialize;
+use windows::core::{BOOL, GUID};
+use windows::Win32::{
+    Foundation::{HWND, LPARAM},
+    Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWM_CLOAKED_APP},
+    UI::{
+        Shell::IVirtualDesktopManager,
+        WindowsAndMessaging::{
+            EnumWindows, GetClassNameW, GetForegroundWindow, GetWindow,
+            GetWindowLongW, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
+            IsWindowVisible, SetForegroundWindow, ShowWindow, GWL_EXSTYLE, GW_OWNER,
+            SW_RESTORE, WS_EX_TOOLWINDOW,
+        },
+    },
+};
+
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppWindow {
+    hwnd: isize,
+    title: String,
+    app: String,
+    /// 1-based desktop index; 0 when the window is on all desktops or its
+    /// desktop is unknown.
+    workspace: usize,
+    focused: bool,
+}
+
+/// Window classes that pass the alt-tab filter but aren't user windows.
+const IGNORED_CLASSES: &[&str] = &["Progman", "WorkerW", "Shell_TrayWnd"];
+
+/// Top-level windows roughly matching what Alt+Tab shows, across all desktops.
+///
+/// Windows on other desktops are shell-cloaked, so only app-cloaked windows
+/// (suspended UWP frames) are filtered out.
+pub fn list(
+    manager: &IVirtualDesktopManager,
+    desktop_ids: &[GUID],
+    names: &mut HashMap<u32, String>,
+) -> Vec<AppWindow> {
+    let mut handles: Vec<HWND> = Vec::new();
+
+    unsafe {
+        let _ = EnumWindows(
+            Some(collect),
+            LPARAM(&mut handles as *mut Vec<HWND> as isize),
+        );
+    }
+
+    let own_pid = std::process::id();
+    let foreground = unsafe { GetForegroundWindow() };
+
+    handles
+        .into_iter()
+        .filter_map(|hwnd| unsafe {
+            if !IsWindowVisible(hwnd).as_bool() {
+                return None;
+            }
+
+            if GetWindow(hwnd, GW_OWNER).is_ok_and(|owner| !owner.0.is_null()) {
+                return None;
+            }
+
+            if GetWindowLongW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0 != 0 {
+                return None;
+            }
+
+            let mut cloaked = 0u32;
+            let _ = DwmGetWindowAttribute(
+                hwnd,
+                DWMWA_CLOAKED,
+                &mut cloaked as *mut u32 as *mut _,
+                size_of::<u32>() as u32,
+            );
+
+            if cloaked & DWM_CLOAKED_APP != 0 {
+                return None;
+            }
+
+            let mut class = [0u16; 256];
+            let class_len = GetClassNameW(hwnd, &mut class).max(0) as usize;
+            let class = String::from_utf16_lossy(&class[..class_len]);
+
+            if IGNORED_CLASSES.contains(&class.as_str()) {
+                return None;
+            }
+
+            let mut title = [0u16; 512];
+            let title_len = GetWindowTextW(hwnd, &mut title).max(0) as usize;
+
+            if title_len == 0 {
+                return None;
+            }
+
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, Some(&mut pid));
+
+            if pid == own_pid {
+                return None;
+            }
+
+            let app = names
+                .entry(pid)
+                .or_insert_with(|| foreground::process_name(pid).unwrap_or_default())
+                .clone();
+
+            let workspace = manager
+                .GetWindowDesktopId(hwnd)
+                .ok()
+                .and_then(|id| desktop_ids.iter().position(|known| *known == id))
+                .map_or(0, |index| index + 1);
+
+            Some(AppWindow {
+                hwnd: hwnd.0 as isize,
+                title: String::from_utf16_lossy(&title[..title_len]),
+                app,
+                workspace,
+                focused: hwnd == foreground,
+            })
+        })
+        .collect()
+}
+
+unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    let handles = &mut *(lparam.0 as *mut Vec<HWND>);
+    handles.push(hwnd);
+    true.into()
+}
+
+/// Brings a window to the front, restoring it if minimized.
+///
+/// Relies on the bar's process having received the click that triggered
+/// this, otherwise Windows' foreground lock rejects the request.
+pub fn focus(hwnd: isize) -> Result<(), String> {
+    let hwnd = HWND(hwnd as *mut std::ffi::c_void);
+
+    unsafe {
+        if IsIconic(hwnd).as_bool() {
+            let _ = ShowWindow(hwnd, SW_RESTORE);
+        }
+
+        if SetForegroundWindow(hwnd).as_bool() {
+            Ok(())
+        } else {
+            Err("SetForegroundWindow was refused".to_string())
+        }
+    }
+}
