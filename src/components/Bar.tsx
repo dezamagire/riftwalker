@@ -1,7 +1,7 @@
 import { useEffect, type MouseEvent } from "react";
 import { listen } from "@tauri-apps/api/event";
 import type { Config } from "../lib/config.ts";
-import { openPopover, openSettings, setVolume } from "../lib/ipc.ts";
+import { openPopover, setVolume } from "../lib/ipc.ts";
 import { popoverButton } from "../lib/popover.ts";
 import { useBarState } from "../lib/useBarState.ts";
 import { useWidgets } from "../lib/useWidgets.ts";
@@ -86,7 +86,7 @@ function Bar({ config }: { config: Config | null }) {
 				<Tray tray={widgets.tray} />
 
 				<span className="g sys">
-					<button className="b" aria-label="Bluetooth" title="Bluetooth" onClick={() => openSettings("bluetooth")}>
+					<button className="b" data-popover="bt" aria-label="Bluetooth" title="Bluetooth" onClick={popoverButton("bt")}>
 						<Icon name="bluetooth" />
 					</button>
 
@@ -124,7 +124,8 @@ function Bar({ config }: { config: Config | null }) {
 							className="b"
 							aria-label={`Battery ${power.percent}%`}
 							title={`${power.percent}%${power.charging ? " · charging" : ""}`}
-							onClick={() => openSettings("power")}
+							data-popover="battery"
+							onClick={popoverButton("battery")}
 						>
 							<Battery power={power} />
 						</button>

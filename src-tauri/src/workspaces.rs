@@ -99,6 +99,7 @@ pub fn start(app: &AppHandle, WorkerReceiver(receiver): WorkerReceiver) {
         let mut last_window_scan: Option<Instant> = None;
         let mut process_names = HashMap::new();
         let mut window_icons = HashMap::new();
+        let mut refocus = crate::refocus::Refocus::default();
 
         loop {
             if connection.is_none()
@@ -143,6 +144,10 @@ pub fn start(app: &AppHandle, WorkerReceiver(receiver): WorkerReceiver) {
                         count: ids.len(),
                         error: None,
                     });
+
+                    if let Some(id) = ids.get(current) {
+                        refocus.tick(&open.manager, *id);
+                    }
 
                     if last_window_scan.is_none_or(|at| at.elapsed() >= WINDOW_INTERVAL) {
                         last_window_scan = Some(Instant::now());

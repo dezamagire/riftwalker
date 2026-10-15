@@ -1,3 +1,6 @@
+use std::collections::HashMap;
+use std::sync::Mutex;
+
 use serde::Serialize;
 use windows::core::PWSTR;
 use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, COINIT_MULTITHREADED};
@@ -14,6 +17,8 @@ pub struct LaunchApp {
     pub name: String,
     /// Short hint shown next to the name.
     pub detail: String,
+    /// PNG data URL of the app's icon.
+    pub icon: Option<String>,
 }
 
 unsafe fn display_name(item: &IShellItem, kind: SIGDN) -> Option<String> {
@@ -68,12 +73,24 @@ fn list() -> windows::core::Result<Vec<LaunchApp>> {
                     continue;
                 }
 
-                apps.push(LaunchApp { detail: detail(&id), id, name });
+                apps.push(LaunchApp { detail: detail(&id), icon: None, id, name });
             }
         }
 
         apps.sort_by_key(|app| app.name.to_lowercase());
         apps.dedup_by(|a, b| a.name == b.name);
+
+        // Icons are cached across opens; only new apps cost a shell lookup.
+        static ICONS: Mutex<Option<HashMap<String, Option<String>>>> = Mutex::new(None);
+        let mut cache = ICONS.lock().unwrap();
+        let cache = cache.get_or_insert_with(HashMap::new);
+        for app in &mut apps {
+            app.icon = cache
+                .entry(app.id.clone())
+                .or_insert_with(|| crate::icons::shell_icon(&format!(r"shell:AppsFolder\{}", app.id)))
+                .clone();
+        }
+
         Ok(apps)
     }
 }

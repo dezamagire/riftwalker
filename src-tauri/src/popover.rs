@@ -213,3 +213,29 @@ fn pin_once(window: &WebviewWindow) {
         }
     }
 }
+
+/// Blurred, translucent backdrop (DWM blur, no built-in tint) and Windows 11 rounded
+/// corners for the popover window; the page draws a tinted layer on top.
+pub fn style_window(window: &WebviewWindow) {
+    use tauri::window::{Effect, EffectsBuilder};
+    use windows::Win32::Graphics::Dwm::{
+        DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+    };
+
+    if let Err(error) = window.set_effects(EffectsBuilder::new().effect(Effect::Blur).build()) {
+        eprintln!("POPOVER: blur unavailable: {error}");
+    }
+
+    if let Ok(RawWindowHandle::Win32(handle)) = window.window_handle().map(|h| h.as_raw()) {
+        let hwnd = windows::Win32::Foundation::HWND(handle.hwnd.get() as *mut _);
+        let preference = DWMWCP_ROUND;
+        unsafe {
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                &preference as *const _ as *const _,
+                size_of_val(&preference) as u32,
+            );
+        }
+    }
+}

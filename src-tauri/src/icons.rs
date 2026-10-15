@@ -150,7 +150,7 @@ fn shell_bitmap_to_data_url(bitmap: HBITMAP) -> Option<String> {
 }
 
 /// The shell's icon for a parsing name (a file path or shell:AppsFolder\id).
-fn shell_icon(parsing_name: &str) -> Option<String> {
+pub fn shell_icon(parsing_name: &str) -> Option<String> {
     use windows::core::HSTRING;
     use windows::Win32::Foundation::SIZE;
     use windows::Win32::UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_ICONONLY};

@@ -20,6 +20,10 @@ pub struct PowerState {
     pub has_battery: bool,
     pub percent: u32,
     pub charging: bool,
+    /// Estimated seconds of battery left; None while charging or unknown.
+    pub seconds_left: Option<u32>,
+    /// Battery saver is on.
+    pub saver: bool,
 }
 
 fn read() -> PowerState {
@@ -34,6 +38,9 @@ fn read() -> PowerState {
         has_battery,
         percent: if status.BatteryLifePercent <= 100 { status.BatteryLifePercent as u32 } else { 0 },
         charging: status.ACLineStatus == 1,
+        seconds_left: (status.BatteryLifeTime != u32::MAX && status.ACLineStatus != 1)
+            .then_some(status.BatteryLifeTime),
+        saver: status.SystemStatusFlag == 1,
     }
 }
 

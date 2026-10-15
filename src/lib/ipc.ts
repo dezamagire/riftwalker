@@ -104,7 +104,7 @@ export type TrayIcon = {
 
 export type TrayState = { available: boolean; error: string | null; icons: TrayIcon[] };
 
-export type LaunchApp = { id: string; name: string; detail: string };
+export type LaunchApp = { id: string; name: string; detail: string; icon: string | null };
 
 export type PopoverKind =
 	| "menu"
@@ -118,7 +118,9 @@ export type PopoverKind =
 	| "clock"
 	| "chroma"
 	| "ctx"
-	| "bright";
+	| "bright"
+	| "bt"
+	| "battery";
 
 const log = (name: string) => (error: unknown) =>
 	console.error(`${name} failed:`, error);
@@ -199,8 +201,23 @@ export const closePopover = () =>
 export const switchPopover = (kind: PopoverKind) =>
 	invoke<void>("switch_popover", { kind }).catch(log("switch_popover"));
 
-export type PowerState = { hasBattery: boolean; percent: number; charging: boolean };
+export type PowerState = {
+	hasBattery: boolean;
+	percent: number;
+	charging: boolean;
+	secondsLeft: number | null;
+	saver: boolean;
+};
 export const getPower = () => invoke<PowerState>("get_power");
 export const getBrightness = () => invoke<number | null>("get_brightness");
 export const setBrightness = (level: number) =>
 	invoke<void>("set_brightness", { level }).catch(log("set_brightness"));
+
+export type BluetoothState = {
+	available: boolean;
+	on: boolean;
+	devices: { name: string; connected: boolean; lowEnergy: boolean }[];
+};
+export const getBluetooth = () => invoke<BluetoothState>("get_bluetooth");
+export const setBluetooth = (on: boolean) =>
+	invoke<void>("set_bluetooth", { on }).catch(log("set_bluetooth"));

@@ -1,0 +1,609 @@
+/* Popover design system. Loaded after widgets.css and overrides its older
+   popover rules. Everything is built on the theme tokens. */
+
+.pop {
+	/* Matches the Windows 11 rounded corners set on the popover window. */
+	--pop-radius: 8px;
+	--pop-pad: 14px;
+	--item-radius: 8px;
+
+	padding: var(--pop-pad);
+
+	border: 1px solid var(--color-border);
+	border-radius: var(--pop-radius);
+
+	/* Theme tint over the window blur (popover.rs); high enough to keep the theme colour true. */
+	background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+	box-shadow: var(--shadow-inset);
+	color: var(--color-text);
+
+	font: 400 12px/1.4 var(--font-mono);
+	letter-spacing: 0.01em;
+}
+
+/* Headings: small caps label with optional trailing action. */
+.pop h4 {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+
+	min-height: 22px;
+	margin: 0 0 10px;
+
+	color: var(--color-text-dim);
+
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+.pop h4 .mi.auto {
+	padding: 3px 8px;
+	border-radius: 999px;
+	background: var(--color-surface-hover);
+	color: var(--color-text-muted);
+	font-size: 10px;
+	letter-spacing: 0.04em;
+	text-transform: none;
+}
+
+.pop h4 .mi.auto:hover {
+	background: var(--color-accent-muted);
+	color: var(--color-text-active);
+}
+
+.pop .sp-top {
+	margin-top: 14px !important;
+	padding-top: 12px;
+	border-top: 1px solid var(--color-border-subtle);
+}
+
+/* List items */
+.pop .mi {
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: var(--item-radius);
+	color: var(--color-text-muted);
+	transition: background 0.12s ease, color 0.12s ease;
+}
+
+.pop .mi:hover {
+	background: var(--color-surface-hover);
+	color: var(--color-text);
+}
+
+.pop .mi.sel {
+	background: var(--color-accent-muted);
+	color: var(--color-text-active);
+}
+
+/* A trailing settings row ("Sound settings" etc.) reads as a quiet link. */
+.pop:not([aria-label="menu"]):not([aria-label="ctx"]) > .mi:last-child:not(:first-child) {
+	margin-top: 6px;
+	color: var(--color-text-dim);
+	font-size: 11px;
+}
+
+.pop:not([aria-label="menu"]):not([aria-label="ctx"]) > .mi:last-child:not(:first-child)::after {
+	content: "→";
+	margin-left: auto;
+	opacity: 0.5;
+}
+
+/* Text helpers */
+.pop .dim {
+	color: var(--color-text-dim);
+}
+
+.pop .pad {
+	padding: 8px 2px;
+}
+
+.pop .row {
+	align-items: baseline;
+	color: var(--color-text-muted);
+	font-size: 11px;
+}
+
+.pop .row > :last-child {
+	color: var(--color-text);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Inputs */
+.pop .in {
+	height: 36px;
+	margin-bottom: 10px;
+	padding: 0 12px;
+
+	border: 1px solid var(--color-border-subtle);
+	border-radius: 10px;
+
+	background: var(--color-surface-hover);
+	font-size: 12px;
+}
+
+.pop .in:focus {
+	border-color: var(--color-border-active);
+	box-shadow: 0 0 0 3px var(--color-accent-glow);
+}
+
+/* Range sliders: thin track filled up to the thumb (--fill). */
+.pop input[type="range"] {
+	appearance: none;
+	height: 18px;
+	margin: 0;
+	background: transparent;
+	cursor: pointer;
+}
+
+.pop input[type="range"]::-webkit-slider-runnable-track {
+	height: 4px;
+	border-radius: 2px;
+	background: linear-gradient(
+		90deg,
+		var(--color-accent) var(--fill, 50%),
+		var(--color-border-subtle) var(--fill, 50%)
+	);
+}
+
+.pop input[type="range"]::-webkit-slider-thumb {
+	appearance: none;
+	width: 14px;
+	height: 14px;
+	margin-top: -5px;
+	border: 2px solid var(--color-bg);
+	border-radius: 50%;
+	background: var(--color-accent);
+	box-shadow: 0 0 0 1px var(--color-accent), 0 0 10px var(--color-accent-glow);
+	transition: transform 0.12s ease;
+}
+
+.pop input[type="range"]:hover::-webkit-slider-thumb {
+	transform: scale(1.15);
+}
+
+/* Meters */
+.pop .meter {
+	height: 4px;
+	margin: 6px 0 12px;
+	border-radius: 2px;
+	background: var(--color-border-subtle);
+}
+
+.pop .meter i {
+	border-radius: 2px;
+	transition: width 0.4s ease;
+}
+
+/* Volume / brightness rows */
+.pop .rw {
+	gap: 10px;
+	margin: 4px 0 8px;
+}
+
+.pop .rw .b {
+	width: 32px;
+	height: 32px;
+	border-radius: 10px;
+	background: var(--color-surface-hover);
+}
+
+.pop .rw output {
+	color: var(--color-text);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Calendar */
+.pop .cal {
+	gap: 3px;
+	margin: 4px 0 8px;
+}
+
+.pop .cal span {
+	padding: 6px 0;
+	border-radius: 7px;
+	font-size: 11px;
+}
+
+.pop .cal .h {
+	font-size: 10px;
+	letter-spacing: 0.08em;
+}
+
+.pop .cal span:not(.h):not(:empty):hover {
+	background: var(--color-surface-hover);
+}
+
+.pop .cal .td {
+	font-weight: 600;
+	box-shadow: 0 0 12px var(--color-accent-glow);
+}
+
+.pop .center-items .mi {
+	color: var(--color-text);
+	font-size: 12px;
+	letter-spacing: 0.02em;
+}
+
+.pop .center-items .b {
+	border-radius: 8px;
+}
+
+/* Notifications as cards */
+.pop .mi.note {
+	margin-bottom: 4px;
+	padding: 10px;
+	border: 1px solid var(--color-border-subtle);
+	border-radius: 10px;
+	background: var(--color-surface-hover);
+}
+
+.pop .mi.note:hover {
+	border-color: var(--color-border);
+}
+
+/* Launcher badges */
+.pop .badge {
+	width: 22px;
+	height: 22px;
+	border-radius: 6px;
+	font-size: 10px;
+}
+
+/* Tray overflow */
+.pop .grid {
+	gap: 4px;
+}
+
+.pop .tray-row {
+	padding: 2px 6px;
+	border-radius: var(--item-radius);
+}
+
+.pop .tray-row:hover {
+	background: var(--color-surface-hover);
+}
+
+/* ---- Chroma (appearance) ---- */
+
+.chroma section + section {
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px solid var(--color-border-subtle);
+}
+
+.section-label {
+	margin-bottom: 8px;
+	color: var(--color-text-muted);
+	font-size: 11px;
+}
+
+.segmented {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 3px;
+	padding: 3px;
+	border-radius: 10px;
+	background: var(--color-surface-hover);
+}
+
+.segmented button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+
+	height: 32px;
+
+	border: 0;
+	border-radius: 8px;
+
+	background: transparent;
+	color: var(--color-text-dim);
+
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+
+.segmented button.on {
+	background: var(--color-bg);
+	color: var(--color-text-active);
+	box-shadow: 0 1px 0 var(--color-border-subtle), 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Tiny screen glyphs for Bar / Frame. */
+.layout-glyph {
+	position: relative;
+	width: 18px;
+	height: 12px;
+	border: 1px solid currentColor;
+	border-radius: 3px;
+	opacity: 0.8;
+}
+
+.layout-glyph::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 3px;
+	background: currentColor;
+}
+
+.layout-glyph.glyph-frame {
+	border-width: 2px;
+}
+
+.theme-cards {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 8px;
+}
+
+.theme-card {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--pop-text, inherit);
+
+	cursor: pointer;
+	font: inherit;
+}
+
+.theme-preview {
+	position: relative;
+	display: block;
+
+	height: 38px;
+
+	border: 1px solid var(--color-border);
+	border-radius: 8px;
+
+	background: var(--color-bg);
+	overflow: hidden;
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.theme-card:hover .theme-preview {
+	transform: translateY(-1px);
+}
+
+.theme-card.on .theme-preview {
+	box-shadow: 0 0 0 2px var(--color-accent), 0 0 14px var(--color-accent-glow);
+}
+
+.tp-bar {
+	position: absolute;
+	left: 3px;
+	right: 3px;
+	top: 3px;
+
+	display: flex;
+	align-items: center;
+	gap: 3px;
+
+	height: 9px;
+	padding: 0 3px;
+
+	border-radius: 3px;
+	background: var(--color-surface-hover);
+}
+
+.tp-bar b {
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--color-accent);
+}
+
+.tp-bar em {
+	width: 8px;
+	height: 2px;
+	border-radius: 1px;
+	background: var(--color-text-dim);
+}
+
+.theme-preview::after {
+	content: "";
+	position: absolute;
+	left: 6px;
+	bottom: 6px;
+	width: 55%;
+	height: 3px;
+	border-radius: 2px;
+	background: var(--color-accent);
+	opacity: 0.6;
+}
+
+.theme-name {
+	overflow: hidden;
+	color: var(--color-text);
+	font-size: 9px;
+	text-align: center;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	opacity: 0.6;
+}
+
+.theme-card.on .theme-name {
+	opacity: 1;
+}
+
+.slider {
+	display: block;
+	margin-bottom: 10px;
+}
+
+.slider-head {
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 2px;
+	color: var(--color-text-muted);
+	font-size: 11px;
+}
+
+.slider-head output {
+	color: var(--color-text);
+	font-variant-numeric: tabular-nums;
+}
+
+.slider input {
+	width: 100%;
+}
+
+/* Bar menu: "Quit" sits apart, in the error colour. */
+.pop[aria-label="menu"] > .mi:last-child {
+	margin-top: 4px;
+	border-top: 1px solid var(--color-border-subtle);
+	border-radius: 0 0 var(--item-radius) var(--item-radius);
+	padding-top: 10px;
+	color: var(--color-error);
+}
+
+.pop[aria-label="menu"] .mi,
+.pop[aria-label="ctx"] .mi {
+	padding: 9px 12px;
+}
+
+.pop .app-icon {
+	flex: none;
+	width: 22px;
+	height: 22px;
+}
+
+/* The popover window is sized to the popover; never show page scrollbars. */
+html:has(.pop),
+html:has(.pop) body {
+	overflow: hidden;
+}
+
+/* Notification cards: app + time on top, then the full title and body,
+   wrapped rather than cut off. */
+.pop .mi.note {
+	gap: 3px;
+	white-space: normal;
+	text-align: left;
+}
+
+.note-meta {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	color: var(--color-text-dim);
+	font-size: 10px;
+}
+
+.note-meta span:first-child {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.note-meta span:last-child {
+	flex: none;
+}
+
+.note-title {
+	color: var(--color-text);
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.note-body {
+	color: var(--color-text-muted);
+	font-size: 11px;
+	line-height: 1.45;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+	display: -webkit-box;
+	-webkit-line-clamp: 8;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+/* Toggle switch (Bluetooth) */
+.switch {
+	position: relative;
+	width: 32px;
+	height: 18px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: var(--color-border-subtle);
+	cursor: pointer;
+	transition: background 0.15s ease;
+}
+
+.switch i {
+	position: absolute;
+	left: 2px;
+	top: 2px;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: var(--color-text-muted);
+	transition: transform 0.18s cubic-bezier(0.34, 1.4, 0.64, 1), background 0.15s ease;
+}
+
+.switch.on {
+	background: var(--color-accent);
+}
+
+.switch.on i {
+	background: var(--color-bg);
+	transform: translateX(14px);
+}
+
+/* Device rows */
+.device {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: var(--item-radius);
+	color: var(--color-text-muted);
+}
+
+.device.connected {
+	background: var(--color-accent-muted);
+	color: var(--color-text-active);
+}
+
+.device-state {
+	flex: none;
+	color: var(--color-text-dim);
+	font-size: 10px;
+}
+
+.device.connected .device-state {
+	color: var(--color-accent);
+}
+
+/* Battery */
+.battery-hero {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 4px;
+}
+
+.battery-percent {
+	color: var(--color-text-active);
+	font-size: 24px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.pop .meter.low i {
+	background: var(--color-error);
+}

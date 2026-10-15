@@ -4,6 +4,7 @@ import {
 	useRef,
 	useState,
 	type KeyboardEvent,
+	type CSSProperties,
 	type ReactNode,
 } from "react";
 import { listen } from "@tauri-apps/api/event";
@@ -13,6 +14,7 @@ import {
 	closePopover,
 	getBrightness,
 	setBrightness,
+	setBluetooth,
 	dismissNotification,
 	launchApp,
 	listApps,
@@ -48,10 +50,12 @@ const widths: Record<string, number> = {
 	vol: 250,
 	net: 270,
 	ov: 210,
-	bell: 300,
+	bell: 340,
 	bright: 250,
+	bt: 280,
+	battery: 260,
 	clock: 260,
-	chroma: 360,
+	chroma: 340,
 	menu: 210,
 	ctx: 200,
 };
@@ -181,7 +185,11 @@ function Launcher({ openId }: { openId: number }) {
 							onMouseEnter={() => setIndex(i)}
 							onClick={() => launch(app)}
 						>
-							<span className="badge">{app.name.charAt(0).toUpperCase()}</span>
+							{app.icon ? (
+								<img className="app-icon" src={app.icon} alt="" />
+							) : (
+								<span className="badge">{app.name.charAt(0).toUpperCase()}</span>
+							)}
 							<span className="tt grow">{app.name}</span>
 							<span className="dim tt">{app.detail}</span>
 						</button>
@@ -269,6 +277,7 @@ function Song({ media }: { media: Widgets["media"] }) {
 						max={Math.ceil(media.duration)}
 						step={1}
 						value={Math.round(drag ?? position)}
+						style={{ "--fill": `${((drag ?? position) / media.duration) * 100}%` } as CSSProperties}
 						disabled={!media.canSeek}
 						aria-label="Seek"
 						className="full"
@@ -313,6 +322,7 @@ function Volume({ volume }: { volume: Widgets["volume"] }) {
 					min={0}
 					max={100}
 					value={level}
+					style={{ "--fill": `${level}%` } as CSSProperties}
 					aria-label="Volume"
 					onChange={(event) => {
 						const next = Number(event.target.value);
@@ -352,6 +362,7 @@ function Brightness({ openId }: { openId: number }) {
 						min={0}
 						max={100}
 						value={level}
+						style={{ "--fill": `${level}%` } as CSSProperties}
 						aria-label="Brightness"
 						onChange={(event) => setLevel(Number(event.target.value))}
 						onPointerUp={() => setBrightness(level)}
@@ -361,6 +372,95 @@ function Brightness({ openId }: { openId: number }) {
 				</div>
 			)}
 			<MenuItem onClick={() => openSettings("display")}>Display settings</MenuItem>
+		</>
+	);
+}
+
+/* Bluetooth */
+
+function Bluetooth({ bluetooth }: { bluetooth: Widgets["bluetooth"] }) {
+	if (!bluetooth.available) {
+		return (
+			<>
+				<h4>Bluetooth</h4>
+				<div className="dim pad">No Bluetooth adapter</div>
+				<MenuItem onClick={() => openSettings("bluetooth")}>Bluetooth settings</MenuItem>
+			</>
+		);
+	}
+
+	return (
+		<>
+			<h4>
+				Bluetooth
+				<button
+					className={`switch${bluetooth.on ? " on" : ""}`}
+					role="switch"
+					aria-checked={bluetooth.on}
+					aria-label="Bluetooth"
+					onClick={() => setBluetooth(!bluetooth.on)}
+				>
+					<i />
+				</button>
+			</h4>
+			{!bluetooth.on ? (
+				<div className="dim pad">Bluetooth is off</div>
+			) : bluetooth.devices.length === 0 ? (
+				<div className="dim pad">No paired devices</div>
+			) : (
+				<div className="scroll-list">
+					{bluetooth.devices.map((device) => (
+						<div key={device.name} className={`device${device.connected ? " connected" : ""}`}>
+							<Icon name="bluetooth" />
+							<span className="tt grow">{device.name}</span>
+							<span className="device-state">{device.connected ? "Connected" : "Paired"}</span>
+						</div>
+					))}
+				</div>
+			)}
+			<MenuItem onClick={() => openSettings("bluetooth")}>Bluetooth settings</MenuItem>
+		</>
+	);
+}
+
+/* Battery */
+
+const formatDuration = (seconds: number) => {
+	const h = Math.floor(seconds / 3600);
+	const m = Math.round((seconds % 3600) / 60);
+	return h ? `${h} h ${m} min` : `${m} min`;
+};
+
+function BatteryDetail({ power }: { power: Widgets["power"] }) {
+	if (!power.hasBattery) return <div className="dim pad">No battery</div>;
+
+	const status = power.charging
+		? power.percent >= 100
+			? "Fully charged"
+			: "Charging"
+		: power.secondsLeft
+			? `${formatDuration(power.secondsLeft)} left`
+			: "On battery";
+
+	return (
+		<>
+			<h4>Battery</h4>
+			<div className="battery-hero">
+				<span className="battery-percent">{power.percent}%</span>
+				<span className="dim">{status}</span>
+			</div>
+			<div className={`meter${power.percent <= 15 && !power.charging ? " low" : ""}`}>
+				<i style={{ width: `${power.percent}%` }} />
+			</div>
+			<div className="row">
+				<span>Power source</span>
+				<span>{power.charging ? "Plugged in" : "Battery"}</span>
+			</div>
+			<div className="row">
+				<span>Battery saver</span>
+				<span>{power.saver ? "On" : "Off"}</span>
+			</div>
+			<MenuItem onClick={() => openSettings("power")}>Power settings</MenuItem>
 		</>
 	);
 }
@@ -482,14 +582,14 @@ function Notifications({ notifications }: { notifications: Widgets["notification
 								title="Dismiss"
 								onClick={() => dismissNotification(item.id)}
 							>
-								<div className="row">
-									<b className="tt grow">{item.title || item.app}</b>
+								<div className="note-meta">
+									<span>{item.app || "Windows"}</span>
 									<span>{timeAgo(item.time)}</span>
 								</div>
+								{item.title && <div className="note-title">{item.title}</div>}
 								{item.body.trim() && (
-									<div className="dim clamp">{item.body.replace(/\n\s*\n/g, "\n").trim()}</div>
+									<div className="note-body">{item.body.replace(/\n\s*\n/g, "\n").trim()}</div>
 								)}
-								{item.title && <div className="dim tiny">{item.app}</div>}
 							</button>
 						))}
 					</div>
@@ -581,45 +681,83 @@ function Chroma({ config }: { config: Config | null }) {
 		updateConfig(patch).catch((error) => console.error("update_config failed:", error));
 
 	return (
-		<>
+		<div className="chroma">
 			<h4>Appearance</h4>
-			<div className="layouts">
-				{layouts.map((layout) => (
-					<MenuItem key={layout.id} selected={config.layout === layout.id} onClick={() => save({ layout: layout.id })}>
-						{layout.name}
-					</MenuItem>
-				))}
-			</div>
-			<div className="grid">
-				{themes.map((theme) => (
-					<MenuItem key={theme.id} selected={config.theme === theme.id} onClick={() => save({ theme: theme.id })}>
-						<span className="sw" style={{ background: theme.accent }} />
-						{theme.name}
-					</MenuItem>
-				))}
-			</div>
-			{sliders.map((slider) => (
-				<div className="rw" key={slider.key}>
-					<span className="label">{slider.label}</span>
-					<input
-						type="range"
-						min={slider.min}
-						max={slider.max}
-						value={appearance[slider.key]}
-						aria-label={slider.label}
-						onChange={(event) => {
-							const next = { ...appearance, [slider.key]: Number(event.target.value) };
-							setAppearance(next);
-							save({ appearance: next });
-						}}
-					/>
-					<output>
-						{appearance[slider.key]}
-						{slider.unit}
-					</output>
+
+			<section>
+				<div className="section-label">Layout</div>
+				<div className="segmented" role="radiogroup" aria-label="Layout">
+					{layouts.map((layout) => (
+						<button
+							key={layout.id}
+							role="radio"
+							aria-checked={config.layout === layout.id}
+							className={config.layout === layout.id ? "on" : ""}
+							onClick={() => save({ layout: layout.id })}
+						>
+							<span className={`layout-glyph glyph-${layout.id}`} />
+							{layout.name}
+						</button>
+					))}
 				</div>
-			))}
-		</>
+			</section>
+
+			<section>
+				<div className="section-label">Theme</div>
+				<div className="theme-cards">
+					{themes.map((theme) => (
+						<button
+							key={theme.id}
+							className={`theme-card${config.theme === theme.id ? " on" : ""}`}
+							data-theme={theme.id}
+							title={theme.description}
+							onClick={() => save({ theme: theme.id })}
+						>
+							{/* Rendered in the theme's own tokens via data-theme. */}
+							<span className="theme-preview">
+								<i className="tp-bar">
+									<b />
+									<em />
+									<em />
+								</i>
+							</span>
+							<span className="theme-name">{theme.name}</span>
+						</button>
+					))}
+				</div>
+			</section>
+
+			<section>
+				<div className="section-label">Shape</div>
+				{sliders.map((slider) => {
+					const value = appearance[slider.key];
+					const fill = ((value - slider.min) / (slider.max - slider.min)) * 100;
+					return (
+						<label className="slider" key={slider.key}>
+							<span className="slider-head">
+								<span>{slider.label}</span>
+								<output>
+									{value}
+									{slider.unit}
+								</output>
+							</span>
+							<input
+								type="range"
+								min={slider.min}
+								max={slider.max}
+								value={value}
+								style={{ "--fill": `${fill}%` } as CSSProperties}
+								onChange={(event) => {
+									const next = { ...appearance, [slider.key]: Number(event.target.value) };
+									setAppearance(next);
+									save({ appearance: next });
+								}}
+							/>
+						</label>
+					);
+				})}
+			</section>
+		</div>
 	);
 }
 
@@ -645,6 +783,10 @@ function Content({ kind, widgets, config, openId }: { kind: PopoverKind; widgets
 			return <Notifications notifications={widgets.notifications} />;
 		case "clock":
 			return <Calendar openId={openId} />;
+		case "bt":
+			return <Bluetooth bluetooth={widgets.bluetooth} />;
+		case "battery":
+			return <BatteryDetail power={widgets.power} />;
 		case "bright":
 			return <Brightness openId={openId} />;
 		case "chroma":

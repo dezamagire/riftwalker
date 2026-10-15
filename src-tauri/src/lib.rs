@@ -1,6 +1,7 @@
 mod appbar;
 mod appwindows;
 mod audio;
+mod bluetooth;
 mod commands;
 mod config;
 #[allow(non_snake_case, non_camel_case_types, dead_code)]
@@ -16,6 +17,7 @@ mod mouse;
 mod network;
 mod notifications;
 mod popover;
+mod refocus;
 mod power;
 mod shell;
 mod shellhook;
@@ -54,6 +56,8 @@ pub fn run() {
         .manage(notifications::Notifications::default())
         .manage(Live::<tray::TrayState>::default())
         .manage(popover::Popover::default())
+        .manage(Live::<bluetooth::BluetoothState>::default())
+        .manage(bluetooth::Bluetooth::default())
         .manage(Live::<power::PowerState>::default())
         .on_window_event(|window, event| {
             if window.label() == popover::LABEL {
@@ -98,6 +102,8 @@ pub fn run() {
             popover::switch_popover,
             shell::open_settings,
             power::get_power,
+            bluetooth::get_bluetooth,
+            bluetooth::set_bluetooth,
             power::get_brightness,
             power::set_brightness,
         ])
@@ -146,6 +152,10 @@ pub fn run() {
             println!("SETUP: starting hotkeys");
             hotkeys::start(app.handle().clone());
 
+            if let Some(popover) = app.get_webview_window(popover::LABEL) {
+                popover::style_window(&popover);
+            }
+
             workspaces::start(app.handle(), workspace_worker);
             sysstats::start(app.handle().clone());
             audio::start(app.handle().clone());
@@ -154,6 +164,7 @@ pub fn run() {
             notifications::start(app.handle().clone());
             shellhook::start();
             power::start(app.handle().clone());
+            bluetooth::start(app.handle().clone());
             mouse::start(app.handle().clone());
 
             if app.state::<config::ConfigState>().get().systray {

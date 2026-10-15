@@ -3,6 +3,7 @@ import {
 	getMedia,
 	getNetwork,
 	getNotifications,
+	getBluetooth,
 	getPower,
 	getStats,
 	getTray,
@@ -10,6 +11,7 @@ import {
 	type MediaState,
 	type NetworkState,
 	type NotificationState,
+	type BluetoothState,
 	type PowerState,
 	type SysStats,
 	type TrayState,
@@ -37,7 +39,8 @@ const noNetwork: NetworkState = { connections: [], wifiAvailable: false, wifi: [
 const noNotifications: NotificationState = { access: "", error: null, items: [] };
 const noTray: TrayState = { available: false, error: null, icons: [] };
 const noStats: SysStats | null = null;
-const noPower: PowerState = { hasBattery: false, percent: 0, charging: false };
+const noPower: PowerState = { hasBattery: false, percent: 0, charging: false, secondsLeft: null, saver: false };
+const noBluetooth: BluetoothState = { available: false, on: false, devices: [] };
 
 const getStatsOrNull = () =>
 	getStats().then((stats) => (stats.totalMemory ? stats : null));
@@ -52,6 +55,7 @@ export function useWidgets() {
 		notifications: useLive(getNotifications, "notifications", noNotifications),
 		tray: useLive(getTray, "tray", noTray),
 		power: useLive(getPower, "power", noPower),
+		bluetooth: useLive(getBluetooth, "bluetooth", noBluetooth),
 	};
 }
 
