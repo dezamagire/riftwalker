@@ -1,5 +1,5 @@
 use windows::Win32::{
-    Foundation::{CloseHandle, HWND},
+    Foundation::CloseHandle,
     System::{
         ProcessStatus::GetModuleBaseNameW,
         Threading::{
@@ -8,27 +8,7 @@ use windows::Win32::{
             PROCESS_VM_READ,
         },
     },
-    UI::WindowsAndMessaging::{
-        GetForegroundWindow,
-        GetWindowThreadProcessId,
-    },
 };
-
-pub fn get_foreground_app() -> Option<String> {
-    unsafe {
-        let hwnd: HWND = GetForegroundWindow();
-
-        if hwnd.0.is_null() {
-            return None;
-        }
-
-        let mut pid = 0u32;
-
-        GetWindowThreadProcessId(hwnd, Some(&mut pid));
-
-        process_name(pid)
-    }
-}
 
 /// Executable name without ".exe". None for pid 0 or processes we can't open
 /// (e.g. elevated ones).

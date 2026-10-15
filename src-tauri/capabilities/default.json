@@ -1,14 +1,7 @@
 {
 	"$schema": "../gen/schemas/desktop-schema.json",
 	"identifier": "default",
-	"description": "Capability for the main window",
-	"windows": ["main", "theme-picker"],
-	"permissions": [
-		"core:default",
-		"opener:default",
-		"core:webview:allow-create-webview-window",
-		"core:window:allow-show",
-		"core:window:allow-hide",
-		"core:window:allow-set-focus"
-	]
+	"description": "Capability for the bar, popover and frame windows",
+	"windows": ["main", "popover", "frame"],
+	"permissions": ["core:default"]
 }

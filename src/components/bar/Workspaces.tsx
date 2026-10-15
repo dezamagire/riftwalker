@@ -11,9 +11,11 @@ const switchTo = (workspace: number) =>
 type Props = {
 	workspaces: WorkspaceState;
 	windows: AppWindow[];
+	/** Optional labels from the config, by position. */
+	names?: string[];
 };
 
-function Workspaces({ workspaces, windows }: Props) {
+function Workspaces({ workspaces, windows, names = [] }: Props) {
 	const lastWheel = useRef(0);
 	const { active, count } = workspaces;
 
@@ -39,11 +41,18 @@ function Workspaces({ workspaces, windows }: Props) {
 
 	return (
 		<nav className="workspaces" onWheel={onWheel}>
+			{/* Slides between pips on every switch (Win+1–4, clicks, wheel). */}
+			<span
+				className="ws-indicator"
+				style={{ transform: `translateX(calc(${active - 1} * var(--pip-step)))` }}
+			/>
 			{Array.from({ length: count }, (_, index) => index + 1).map(
 				(workspace) => {
-					const occupied = windows.some(
+					const here = windows.filter(
 						(win) => win.workspace === workspace,
 					);
+					const occupied = here.length > 0;
+					const urgent = here.some((win) => win.urgent);
 
 					return (
 						<button
@@ -51,14 +60,16 @@ function Workspaces({ workspaces, windows }: Props) {
 							className={
 								workspace === active
 									? "active"
-									: occupied
-										? "occupied"
-										: ""
+									: urgent
+										? "urgent"
+										: occupied
+											? "occupied"
+											: ""
 							}
 							aria-label={`Workspace ${workspace}`}
 							onClick={() => switchTo(workspace)}
 						>
-							{workspace}
+							{names[workspace - 1] || workspace}
 						</button>
 					);
 				},

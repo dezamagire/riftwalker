@@ -1,15 +1,32 @@
 mod appbar;
 mod appwindows;
+mod audio;
 mod commands;
+mod config;
+#[allow(non_snake_case, non_camel_case_types, dead_code)]
 mod desktops;
 mod foreground;
+mod frame;
 mod hotkeys;
+mod icons;
+mod launcher;
+mod live;
+mod media;
+mod mouse;
+mod network;
+mod notifications;
+mod popover;
+mod power;
+mod shell;
+mod shellhook;
 mod sysstats;
+mod tray;
 mod workspaces;
+
+use live::Live;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use tauri::Manager;
-use tauri::Emitter;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowLongW, SetWindowLongW, GWL_EXSTYLE, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
@@ -25,15 +42,68 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(workspace_state)
-        .manage(commands::Foreground::default())
+        .manage(config::ConfigState::default())
+        .manage(Live::<sysstats::SysStats>::default())
+        .manage(Live::<audio::VolumeState>::default())
+        .manage(audio::Audio::default())
+        .manage(Live::<media::MediaState>::default())
+        .manage(media::Media::default())
+        .manage(Live::<network::NetworkState>::default())
+        .manage(network::Network::default())
+        .manage(Live::<notifications::NotificationState>::default())
+        .manage(notifications::Notifications::default())
+        .manage(Live::<tray::TrayState>::default())
+        .manage(popover::Popover::default())
+        .manage(Live::<power::PowerState>::default())
+        .on_window_event(|window, event| {
+            if window.label() == popover::LABEL {
+                if let tauri::WindowEvent::Focused(false) = event {
+                    popover::on_blur(window.app_handle());
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             commands::get_state,
             commands::switch_desktop,
             commands::focus_window,
             commands::quit_app,
             commands::restart_app,
+            commands::get_config,
+            commands::update_config,
+            commands::get_stats,
+            commands::move_window,
+            audio::get_volume,
+            audio::set_volume,
+            audio::toggle_mute,
+            media::get_media,
+            media::media_action,
+            media::media_seek,
+            network::get_network,
+            network::wifi_scan,
+            network::wifi_connect,
+            network::wifi_disconnect,
+            notifications::get_notifications,
+            notifications::dismiss_notification,
+            notifications::clear_notifications,
+            notifications::request_notification_access,
+            tray::get_tray,
+            tray::tray_click,
+            launcher::list_apps,
+            launcher::launch_app,
+            launcher::new_terminal,
+            popover::open_popover,
+            popover::place_popover,
+            popover::close_popover,
+            popover::current_popover,
+            popover::switch_popover,
+            shell::open_settings,
+            power::get_power,
+            power::get_brightness,
+            power::set_brightness,
         ])
         .setup(|app| {
+            config::init(app.handle());
+
             let window = app
                 .get_webview_window("main")
                 .expect("main window not found");
@@ -59,13 +129,7 @@ pub fn run() {
                     Err(error) => eprintln!("SETUP: desktops unavailable: {error}"),
                 }
 
-                println!("SETUP: pinning window");
-                match desktops::pin_window(hwnd) {
-                    Ok(()) => println!("SETUP: window pinned"),
-                    Err(error) => eprintln!(
-                        "SETUP: pinning failed, bar may not follow desktop switches: {error}"
-                    ),
-                }
+                pin_when_shown(hwnd);
 
                 unsafe {
                     let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
@@ -84,36 +148,20 @@ pub fn run() {
 
             workspaces::start(app.handle(), workspace_worker);
             sysstats::start(app.handle().clone());
-            println!("SETUP: complete");
+            audio::start(app.handle().clone());
+            media::start(app.handle().clone());
+            network::start(app.handle().clone());
+            notifications::start(app.handle().clone());
+            shellhook::start();
+            power::start(app.handle().clone());
+            mouse::start(app.handle().clone());
 
-            let app_handle = app.handle().clone();
-
-thread::spawn(move || {
-    let mut last_app = String::new();
-
-    loop {
-        if let Some(app_name) = foreground::get_foreground_app() {
-            if app_name != last_app {
-                last_app = app_name.clone();
-
-                println!("FOREGROUND APP: {}", app_name);
-
-                *app_handle.state::<commands::Foreground>().0.lock().unwrap() =
-                    app_name.clone();
-
-                if let Err(error) =
-                    app_handle.emit("foreground-app", app_name)
-                {
-                    eprintln!(
-                        "Failed to emit foreground app: {error}"
-                    );
-                }
+            if app.state::<config::ConfigState>().get().systray {
+                tray::start(app.handle().clone());
+            } else {
+                println!("SETUP: systray disabled in config");
             }
-        }
-
-        thread::sleep(Duration::from_millis(250));
-    }
-});
+            println!("SETUP: complete");
 
             window.show()?;
 
@@ -126,6 +174,22 @@ thread::spawn(move || {
             // that skip window destruction.
             if let tauri::RunEvent::Exit = event {
                 appbar::unregister();
+                frame::release_edges();
             }
         });
+}
+/// Keeps the bar out of virtual desktops, the taskbar and Alt+Tab.
+///
+/// Tao re-applies its own styles when the window is first shown, so it
+/// briefly becomes a normal app window with a virtual-desktop view. Once it
+/// is up, re-show it as a tool window so that view goes away: the bar is
+/// then on every desktop and doesn't take part in the switch animation.
+fn pin_when_shown(hwnd: HWND) {
+    let raw = hwnd.0 as isize;
+
+    thread::spawn(move || {
+        thread::sleep(Duration::from_millis(500));
+        shell::detach_from_desktops(HWND(raw as *mut std::ffi::c_void));
+        println!("SETUP: bar detached from virtual desktops");
+    });
 }

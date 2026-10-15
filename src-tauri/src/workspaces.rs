@@ -98,6 +98,7 @@ pub fn start(app: &AppHandle, WorkerReceiver(receiver): WorkerReceiver) {
         let mut last_attempt: Option<Instant> = None;
         let mut last_window_scan: Option<Instant> = None;
         let mut process_names = HashMap::new();
+        let mut window_icons = HashMap::new();
 
         loop {
             if connection.is_none()
@@ -150,9 +151,12 @@ pub fn start(app: &AppHandle, WorkerReceiver(receiver): WorkerReceiver) {
                         if process_names.len() > 256 {
                             process_names.clear();
                         }
+                        if window_icons.len() > 256 {
+                            window_icons.clear();
+                        }
 
                         let windows =
-                            appwindows::list(&open.manager, &ids, &mut process_names);
+                            appwindows::list(&open.manager, &ids, &mut process_names, &mut window_icons);
                         publish_windows(&app, windows);
                     }
                 }

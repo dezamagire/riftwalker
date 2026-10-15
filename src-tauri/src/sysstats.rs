@@ -3,11 +3,11 @@ use std::time::Duration;
 
 use serde::Serialize;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
 const INTERVAL: Duration = Duration::from_secs(2);
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SysStats {
     /// Whole-machine CPU usage, 0..=100.
@@ -57,9 +57,7 @@ pub fn start(app: AppHandle) {
                 top_process,
             };
 
-            if let Err(error) = app.emit("sys-stats", stats) {
-                eprintln!("Failed to emit sys stats: {error}");
-            }
+            crate::live::publish(&app, "sys-stats", stats);
         }
     });
 }

@@ -30,8 +30,7 @@
 .bar-left,
 .bar-right,
 .bar-center,
-.workspaces,
-.brand {
+.workspaces {
 	display: flex;
 	align-items: center;
 }
@@ -42,24 +41,6 @@
 	/* window chips must not push into the centre column */
 	min-width: 0;
 	overflow: hidden;
-}
-
-.brand {
-	gap: 8px;
-	padding-right: 16px;
-
-	border-right: 1px solid var(--color-border-subtle);
-
-	font-size: 11px;
-	letter-spacing: 0.15em;
-}
-
-.rift-icon {
-	color: var(--color-accent);
-
-	font-size: 18px;
-
-	text-shadow: 0 0 14px var(--color-accent-icon-glow);
 }
 
 .workspaces {
@@ -198,7 +179,7 @@
 .bar-right {
 	justify-self: end;
 
-	gap: 18px;
+	gap: 4px;
 
 	color: var(--color-text-dim);
 	font-size: 10px;
@@ -207,13 +188,4 @@
 .bar {
 	border-width: var(--border-width);
 	border-radius: var(--border-radius);
-}
-
-.foreground-app {
-	font-family: inherit;
-	font-size: 11px;
-	font-weight: 500;
-	letter-spacing: 0.04em;
-	white-space: nowrap;
-	user-select: none;
 }

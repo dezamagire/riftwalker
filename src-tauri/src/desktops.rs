@@ -793,3 +793,58 @@ pub fn pin_window(hwnd: HWND) -> Result<()> {
         Ok(())
     }
 }
+/* Move a window to another desktop */
+
+/// Moves any top-level window (not just our own) to the desktop at `index`.
+/// The public IVirtualDesktopManager::MoveWindowToDesktop only accepts
+/// windows owned by the calling process, so this goes through the view
+/// collection like pin_window does.
+pub fn move_window(hwnd: HWND, index: usize) -> Result<()> {
+    unsafe {
+        let shell: IServiceProvider = CoCreateInstance(
+            &CLSID_IMMERSIVE_SHELL,
+            None,
+            CLSCTX_ALL,
+        )?;
+
+        let internal: IVirtualDesktopManagerInternal =
+            shell.query_service(&CLSID_VIRTUAL_DESKTOP_MANAGER_INTERNAL)?;
+
+        let collection: IApplicationViewCollection =
+            shell.query_service(&IID_APPLICATION_VIEW_COLLECTION)?;
+
+        let mut view_ptr = std::ptr::null_mut();
+
+        ((*collection.vtable()).GetViewForHwnd)(
+            collection.as_raw(),
+            hwnd,
+            &mut view_ptr,
+        )
+        .ok()?;
+
+        if view_ptr.is_null() {
+            return Err(windows::core::Error::from_hresult(
+                HRESULT(0x80004003u32 as i32),
+            ));
+        }
+
+        let view = IApplicationView::from_raw(view_ptr);
+        let (desktops, count) = desktop_array(&internal)?;
+
+        if index >= count as usize {
+            return Err(windows::core::Error::new(
+                HRESULT(0x80070057u32 as i32),
+                "Invalid virtual desktop index",
+            ));
+        }
+
+        let desktop = desktop_at(&desktops, index as u32)?;
+
+        ((*internal.vtable()).MoveViewToDesktop)(
+            internal.as_raw(),
+            view.as_raw(),
+            desktop.as_raw(),
+        )
+        .ok()
+    }
+}

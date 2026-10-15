@@ -28,10 +28,16 @@ pub struct AppWindow {
     /// desktop is unknown.
     workspace: usize,
     focused: bool,
+    /// The window flashed for attention and hasn't been focused since.
+    urgent: bool,
+    /// PNG data URL of the app's icon.
+    icon: Option<String>,
 }
 
 /// Window classes that pass the alt-tab filter but aren't user windows.
-const IGNORED_CLASSES: &[&str] = &["Progman", "WorkerW", "Shell_TrayWnd"];
+/// Top-level CoreWindows are shell UI (Start, Search, the touch keyboard host);
+/// real Store apps sit inside an ApplicationFrameWindow.
+const IGNORED_CLASSES: &[&str] = &["Progman", "WorkerW", "Shell_TrayWnd", "Windows.UI.Core.CoreWindow"];
 
 /// Top-level windows roughly matching what Alt+Tab shows, across all desktops.
 ///
@@ -41,6 +47,7 @@ pub fn list(
     manager: &IVirtualDesktopManager,
     desktop_ids: &[GUID],
     names: &mut HashMap<u32, String>,
+    icons: &mut HashMap<isize, Option<String>>,
 ) -> Vec<AppWindow> {
     let mut handles: Vec<HWND> = Vec::new();
 
@@ -120,6 +127,11 @@ pub fn list(
                 app,
                 workspace,
                 focused: hwnd == foreground,
+                urgent: hwnd != foreground && crate::shellhook::is_urgent(hwnd.0 as isize),
+                icon: icons
+                    .entry(hwnd.0 as isize)
+                    .or_insert_with(|| crate::icons::window_icon(hwnd, pid))
+                    .clone(),
             })
         })
         .collect()
@@ -142,6 +154,8 @@ pub fn focus(hwnd: isize) -> Result<(), String> {
         if IsIconic(hwnd).as_bool() {
             let _ = ShowWindow(hwnd, SW_RESTORE);
         }
+
+        crate::shellhook::clear(hwnd.0 as isize);
 
         if SetForegroundWindow(hwnd).as_bool() {
             Ok(())

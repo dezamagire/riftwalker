@@ -2,7 +2,7 @@
 
 > A minimal Windows workspace bar inspired by Waybar and Noctalia.
 
-Riftwalker is a lightweight desktop bar for Windows built around **Windows Virtual Desktops**. It provides workspace switching, system information, appearance customization, and foreground application tracking in a compact interface designed to stay out of the way.
+Riftwalker is a lightweight desktop bar for Windows built around **Windows Virtual Desktops**. It provides workspace switching, system information, media, tray and appearance customization in a compact interface designed to stay out of the way.
 
 The goal is simple: bring some of the workflow and visual language of Linux desktop bars to Windows without trying to turn Windows into a fake tiling window manager.
 
@@ -15,47 +15,61 @@ The goal is simple: bring some of the workflow and visual language of Linux desk
 * **Virtual desktop workspaces**
 
   * Switch between Windows Virtual Desktops
-  * Workspace indicators for desktops 1–4
-  * Global `Win + 1` through `Win + 4` shortcuts
+  * Workspace indicators showing active, occupied and urgent desktops
+  * `Win + 1` through `Win + 4` to switch, `Win + Shift + 1–4` to move the focused window
+  * Animated switches, including `Ctrl + Win + ←/→`
 
-* **Foreground application**
+* **Windows and apps**
 
-  * Detects the currently focused Windows application
-  * Displays the active application in the center of the bar
+  * Per-desktop window chips with real app icons; click to focus
+  * Launcher (`Win + /`) listing everything in Start's "All apps", with search and keyboard navigation
+
+* **System status**
+
+  * Clock with a month calendar
+  * CPU and RAM with the top process
+  * Volume and mute, Wi-Fi networks, Bluetooth, brightness (laptop panels), battery
+  * Windows notifications, with clear-all
+  * Now playing from any app using Windows media controls (Spotify, browsers…), with play/pause, skip and seek
+  * System tray icons, hosted alongside Explorer's tray, behind a chevron
 
 * **Theme system**
 
-  * Built-in Void theme
-  * Multiple selectable color themes
-  * Dedicated theme picker
-  * Live theme switching
-
-* **Appearance controls**
-
-  * Adjustable border width
-  * Adjustable border radius
-  * Adjustable background opacity
+  * Built-in Void theme and 9 more
+  * Live theme switching from the Chroma popover
+  * **Bar** or **Frame** layout (a thin border around the whole screen, so windows sit inside Riftwalker)
+  * Adjustable border width, border radius and background opacity
 
 * **System integration**
 
-  * Windows AppBar integration
-  * Always-on-top behavior
-  * Non-activating bar
+  * Windows AppBar integration (reserves screen space)
+  * Kept out of the taskbar and Alt+Tab, visible on every desktop
+  * Bar menu on empty bar space, Riftwalker menu on right-clicking the desktop
   * Windows-native virtual desktop APIs
+
+## Configuration
+
+`%APPDATA%\dev.riftwalker.app\config.json`, reloaded when saved. Theme, layout and appearance are also changed from the Chroma popover.
+
+```json
+{
+  "theme": "void",
+  "layout": "docked",
+  "appearance": { "borderWidth": 1, "borderRadius": 8, "bgOpacity": 100 },
+  "workspaceNames": [],
+  "terminal": "wt.exe",
+  "systray": true
+}
+```
 
 ## Planned
 
 Riftwalker is still in active development. Planned features include:
 
-* Spotify currently-playing track
-* CPU and RAM monitoring
-* Clock and system status
 * More themes
 * Custom theme configuration
-* Additional workspace controls
 * Improved multi-monitor support
 * Configurable keyboard shortcuts
-* Persistent user configuration
 * Installer and release builds
 
 The feature list will probably change. This is software development, after all. Requirements have a fascinating habit of appearing after the code does.
@@ -70,17 +84,17 @@ The feature list will probably change. This is software development, after all. 
 * **Bun**
 * **Windows API**
 
-Tauri provides the desktop shell and native system integration while React handles the interface. Rust is used for Windows-specific functionality such as virtual desktop management, keyboard hooks, AppBar registration, and foreground-window detection. Tauri is designed around using a system webview rather than bundling a separate browser engine with the application.
+Tauri provides the desktop shell and native system integration while React handles the interface. Rust is used for Windows-specific functionality such as virtual desktop management, keyboard and mouse hooks, AppBar registration, audio, media sessions, networking, notifications and the system tray. Tauri is designed around using a system webview rather than bundling a separate browser engine with the application.
 
 ## Development
 
 ### Requirements
 
-Riftwalker currently targets **Windows**.
+Riftwalker currently targets **Windows 11** (virtual desktop support uses undocumented interfaces matched to 24H2).
 
 You will need:
 
-* Windows 10/11
+* Windows 11
 * Rust with the MSVC toolchain
 * Bun
 * Tauri CLI
@@ -92,7 +106,7 @@ Tauri's Windows development environment requires Microsoft C++ Build Tools and W
 ### Clone
 
 ```powershell
-git clone https://github.com/YOUR_USERNAME/riftwalker.git
+git clone https://github.com/dezamagire/riftwalker.git
 cd riftwalker
 ```
 
@@ -121,17 +135,20 @@ Tauri can produce Windows installers such as `.msi` and NSIS setup executables t
 ```text
 riftwalker/
 ├── src/
-│   ├── components/
-│   ├── styles/
+│   ├── components/      bar, popover and frame views
+│   ├── lib/             IPC, config and live-state hooks
+│   ├── styles/          tokens, themes, bar and widget styles
 │   ├── App.tsx
 │   └── index.css
 │
 ├── src-tauri/
 │   ├── src/
-│   │   ├── appbar.rs
-│   │   ├── desktops.rs
-│   │   ├── foreground.rs
-│   │   ├── hotkeys.rs
+│   │   ├── appbar.rs    screen reservation
+│   │   ├── desktops.rs  virtual desktop COM interfaces
+│   │   ├── hotkeys.rs   keyboard shortcuts
+│   │   ├── popover.rs   popover window placement
+│   │   ├── tray.rs      system tray host
+│   │   ├── media.rs, audio.rs, network.rs, notifications.rs, power.rs, …
 │   │   └── lib.rs
 │   ├── capabilities/
 │   └── tauri.conf.json
@@ -158,7 +175,7 @@ The interface is inspired by tools such as **Waybar** and **Noctalia**, but Rift
 
 **Early development**
 
-The core workspace bar and Windows Virtual Desktop integration are functional. The project is currently focused on expanding system information, customization, and desktop integrations before a first public release.
+The bar, its widgets and Windows Virtual Desktop integration are functional. The project is currently focused on polish, customization and multi-monitor support before a first public release.
 
 Expect rough edges. There are currently several of them. They are being domesticated.
 

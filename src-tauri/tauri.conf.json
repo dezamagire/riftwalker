@@ -24,16 +24,30 @@
         "focusable": false
       },
       {
-        "label": "theme-picker",
-        "title": "Riftwalker chrome selector",
+        "label": "popover",
+        "title": "Riftwalker popover",
+        "width": 300,
+        "height": 200,
         "decorations": false,
         "visible": false,
         "transparent": true,
         "resizable": false,
-        "center": true,
+        "focus": false,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true
+      },
+      {
+        "label": "frame",
+        "title": "Riftwalker frame",
+        "decorations": false,
+        "visible": false,
+        "transparent": true,
+        "resizable": false,
         "focus": false,
         "focusable": false,
         "shadow": false,
+        "alwaysOnTop": true,
         "skipTaskbar": true
       }
     ],
