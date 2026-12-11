@@ -1,0 +1,196 @@
+{
+  "theme": "",
+  "controlStyles": [
+    {
+      "target": "Taskbar.TaskbarFrame",
+      "styles": [
+        "Width=Auto",
+        "HorizontalAlignment=Left",
+        "Margin=6,0,0,0"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskbarFrame > Grid#RootGrid",
+      "styles": [
+        "Padding=6,0,6,0"
+      ]
+    },
+    {
+      "target": "Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton]",
+      "styles": [
+        "Margin=0,0,6,0",
+        "ActualWidth=>RwStartWidth"
+      ]
+    },
+    {
+      "target": "Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel",
+      "styles": [
+        "Background=#F01A1B26",
+        "BorderBrush=#427AA2F7",
+        "BorderThickness=1",
+        "CornerRadius=10",
+        "Margin=0,4,0,4",
+        "Width=48",
+        "Padding=4,0,4,0"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskListButton",
+      "styles": [
+        "ActualWidth=>RwAppWidth"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill",
+      "styles": [
+        "Fill=#F01A1B26",
+        "Stroke=#427AA2F7",
+        "StrokeThickness=1",
+        "RadiusX=10",
+        "RadiusY=10",
+        "Margin={{RwStartWidth==``?0:RwStartWidth+6}},4,0,4",
+        "Visibility={{RwAppWidth==``?`Collapsed`:RwAppWidth>0?`Visible`:`Collapsed`}}"
+      ]
+    },
+    {
+      "target": "StackPanel#SystemTrayFrameGrid, Grid#SystemTrayFrameGrid",
+      "styles": [
+        "Background=#F01A1B26",
+        "BorderBrush=#427AA2F7",
+        "BorderThickness=1",
+        "CornerRadius=10",
+        "Margin=0,4,6,4",
+        "Padding=6,0,6,0"
+      ]
+    },
+    {
+      "target": "Rectangle#BackgroundStroke",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "Grid#IconPanel@RunningIndicatorStates > Border#BackgroundElement, Taskbar.TaskListLabeledButtonPanel@RunningIndicatorStates > Border#BackgroundElement",
+      "styles": [
+        "Background@ActiveRunningIndicator=Transparent",
+        "Background@InactiveRunningIndicator=Transparent",
+        "Background@NoRunningIndicator=Transparent",
+        "BorderThickness=0"
+      ]
+    },
+    {
+      "target": "Grid#IconPanel@CommonStates, Taskbar.TaskListLabeledButtonPanel@CommonStates",
+      "styles": [
+        "CornerRadius=6",
+        "Background@InactivePointerOver=#12A9B1D6",
+        "Background@InactivePressed=#12A9B1D6",
+        "Background@ActiveNormal=Transparent",
+        "Background@ActivePointerOver=#12A9B1D6",
+        "Background@ActivePressed=#12A9B1D6",
+        "Background@MultiWindowActive=Transparent",
+        "Background@MultiWindowPointerOver=#12A9B1D6",
+        "Background@RequestingAttention=#38E0AF68",
+        "Background@RequestingAttentionPointerOver=#38E0AF68"
+      ]
+    },
+    {
+      "target": "Grid#IconPanel@RunningIndicatorStates > Rectangle#RunningIndicator, Taskbar.TaskListLabeledButtonPanel@RunningIndicatorStates > Rectangle#RunningIndicator",
+      "styles": [
+        "RadiusX=1",
+        "RadiusY=1",
+        "Fill@ActiveRunningIndicator=#FF7AA2F7",
+        "Width@ActiveRunningIndicator=24",
+        "Height@ActiveRunningIndicator=2",
+        "Fill@InactiveRunningIndicator=#FF565F89",
+        "Width@InactiveRunningIndicator=4",
+        "Height@InactiveRunningIndicator=4",
+        "Fill@RequestingAttention=#FFE0AF68"
+      ]
+    },
+    {
+      "target": "Image#Icon",
+      "styles": [
+        "Width=16",
+        "Height=16"
+      ]
+    },
+    {
+      "target": "TextBlock#LabelControl",
+      "styles": [
+        "FontFamily=JetBrains Mono, Cascadia Mono, Consolas",
+        "FontSize=11",
+        "Foreground=#FFA9B1D6"
+      ]
+    },
+    {
+      "target": "Taskbar.ExperienceToggleButton > Taskbar.TaskListButtonPanel > Grid > Border#BackgroundElement@CommonStates, Taskbar.ExperienceToggleButton > Taskbar.TaskListButtonPanel > Border#BackgroundElement@CommonStates",
+      "styles": [
+        "CornerRadius=6",
+        "Background@PointerOver=#12A9B1D6",
+        "Background@Pressed=#12A9B1D6",
+        "Background@Checked=#387AA2F7",
+        "Background@CheckedPointerOver=#387AA2F7",
+        "Background@CheckedPressed=#387AA2F7"
+      ]
+    },
+    {
+      "target": "Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel > Grid > Border#BackgroundElement@CommonStates, Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel > Border#BackgroundElement@CommonStates",
+      "styles": [
+        "CornerRadius=6",
+        "Background:=<ImageBrush Stretch=\"Uniform\" ImageSource=\"file:///C:/Users/zind/Documents/riftwalker/windhawk/taskbar-styler/assets/tokyonight-start.png\" />",
+        "Background@Normal:=<ImageBrush Stretch=\"Uniform\" ImageSource=\"file:///C:/Users/zind/Documents/riftwalker/windhawk/taskbar-styler/assets/tokyonight-start.png\" />",
+        "Background@PointerOver:=<ImageBrush Stretch=\"Uniform\" ImageSource=\"file:///C:/Users/zind/Documents/riftwalker/windhawk/taskbar-styler/assets/tokyonight-start-hover.png\" />",
+        "Background@Pressed:=<ImageBrush Stretch=\"Uniform\" ImageSource=\"file:///C:/Users/zind/Documents/riftwalker/windhawk/taskbar-styler/assets/tokyonight-start-hover.png\" />",
+        "Background@Checked:=<ImageBrush Stretch=\"Uniform\" ImageSource=\"file:///C:/Users/zind/Documents/riftwalker/windhawk/taskbar-styler/assets/tokyonight-start-hover.png\" />",
+        "Background@CheckedPointerOver:=<ImageBrush Stretch=\"Uniform\" ImageSource=\"file:///C:/Users/zind/Documents/riftwalker/windhawk/taskbar-styler/assets/tokyonight-start-hover.png\" />",
+        "Background@CheckedPressed:=<ImageBrush Stretch=\"Uniform\" ImageSource=\"file:///C:/Users/zind/Documents/riftwalker/windhawk/taskbar-styler/assets/tokyonight-start-hover.png\" />"
+      ]
+    },
+    {
+      "target": "Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel > Grid > Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer#Icon, Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel > Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer#Icon",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "SystemTray.OmniButton#ControlCenterButton > Grid@CommonStates > Border#BackgroundBorder",
+      "styles": [
+        "CornerRadius=6",
+        "Background=#12A9B1D6",
+        "Background@Normal=#12A9B1D6",
+        "Background@PointerOver=#24A9B1D6",
+        "Background@Pressed=#24A9B1D6"
+      ]
+    },
+    {
+      "target": "SystemTray.NotifyIconView@CommonStates > Grid#ContainerGrid > Border#BackgroundBorder, SystemTray.OmniButton#NotificationCenterButton > Grid@CommonStates > Border#BackgroundBorder",
+      "styles": [
+        "CornerRadius=6",
+        "Background@PointerOver=#12A9B1D6",
+        "Background@Pressed=#12A9B1D6"
+      ]
+    },
+    {
+      "target": "SystemTray.AdaptiveTextBlock#LanguageInnerTextBlock > TextBlock#InnerTextBlock",
+      "styles": [
+        "FontFamily=JetBrains Mono, Cascadia Mono, Consolas",
+        "FontSize=10",
+        "Foreground=#FFA9B1D6"
+      ]
+    },
+    {
+      "target": "TextBlock#TimeInnerTextBlock",
+      "styles": [
+        "FontFamily=JetBrains Mono, Cascadia Mono, Consolas",
+        "FontSize=11",
+        "Foreground=#FFC0CAF5"
+      ]
+    },
+    {
+      "target": "TextBlock#DateInnerTextBlock",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    }
+  ]
+}
