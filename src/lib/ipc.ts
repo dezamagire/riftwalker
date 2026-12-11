@@ -120,7 +120,9 @@ export type PopoverKind =
 	| "ctx"
 	| "bright"
 	| "bt"
-	| "battery";
+	| "battery"
+	| "switch"
+	| "taskview";
 
 const log = (name: string) => (error: unknown) =>
 	console.error(`${name} failed:`, error);
@@ -221,3 +223,6 @@ export type BluetoothState = {
 export const getBluetooth = () => invoke<BluetoothState>("get_bluetooth");
 export const setBluetooth = (on: boolean) =>
 	invoke<void>("set_bluetooth", { on }).catch(log("set_bluetooth"));
+
+export type SwitcherState = { items: AppWindow[]; index: number };
+export const getSwitcher = () => invoke<SwitcherState | null>("get_switcher");

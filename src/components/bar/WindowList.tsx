@@ -3,7 +3,7 @@ import { focusWindow, type AppWindow } from "../../lib/ipc.ts";
 
 /** "App.tsx (8ni9f1) - riftwalker - VSCodium" -> "VSCodium": Windows titles
  * end with the app name, which is the brief part. Full title on hover. */
-const shortTitle = (title: string) => {
+export const shortTitle = (title: string) => {
 	const last = title.split(/\s+[-–—|]\s+/).pop()?.trim();
 	return last && last.length >= 2 ? last : title;
 };

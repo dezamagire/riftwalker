@@ -1,5 +1,6 @@
 use crate::desktops;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 use std::thread;
 
@@ -82,9 +83,67 @@ unsafe extern "system" fn keyboard_proc(
     let event = wparam.0 as u32;
     let key = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
 
+    // Our own injected input (Win taps, mask keys) goes straight through.
+    if key.flags.0 & 0x10 == 0 && matches!(key.vkCode, 0x5B | 0x5C) {
+        if let Some(result) = win_key(event) {
+            return result;
+        }
+    }
+
     match event {
         WM_KEYDOWN | WM_SYSKEYDOWN => {
             let win_down = is_down(VK_LWIN) || is_down(VK_RWIN);
+
+            // While our Task View is open, Tab never reaches Windows: after
+            // the first Win+Tab the Win key is still held, and a second Tab
+            // would open Windows' Task View on top of ours.
+            // While our Task View is open, ~ (or Shift+~) moves between desktops
+            // like Tab does. Checked before Win+~, which would reopen it.
+            if key.vkCode == VK_OEM_3 && crate::switcher::task_view_open() {
+                if let Some(app) = APP_HANDLE.get() {
+                    let app = app.clone();
+                    let backwards = is_down(VK_SHIFT);
+                    thread::spawn(move || crate::switcher::task_view_step(&app, backwards));
+                }
+                return LRESULT(1);
+            }
+
+            if key.vkCode == VK_TAB && crate::switcher::task_view_open() {
+                if let Some(app) = APP_HANDLE.get() {
+                    let app = app.clone();
+                    let backwards = is_down(VK_SHIFT);
+                    thread::spawn(move || crate::switcher::task_view_step(&app, backwards));
+                }
+                return LRESULT(1);
+            }
+
+            // Win+` (tilde) opens our Task View; Windows keeps Win+Tab.
+            if win_down && key.vkCode == VK_OEM_3 {
+                mask_win_release();
+                if let Some(app) = APP_HANDLE.get() {
+                    let app = app.clone();
+                    thread::spawn(move || crate::switcher::open_task_view(&app));
+                }
+                return LRESULT(1);
+            }
+
+            // Alt+Tab and Alt+Shift+Tab replace the system switcher.
+            if !win_down && key.vkCode == VK_TAB && is_down(VK_MENU) {
+                if let Some(app) = APP_HANDLE.get() {
+                    let app = app.clone();
+                    let backwards = is_down(VK_SHIFT);
+                    thread::spawn(move || crate::switcher::step(&app, backwards));
+                }
+                return LRESULT(1);
+            }
+
+            if key.vkCode == VK_ESCAPE && (crate::switcher::active() || crate::switcher::task_view_open()) {
+                if let Some(app) = APP_HANDLE.get() {
+                    let app = app.clone();
+                    thread::spawn(move || crate::switcher::cancel(&app));
+                }
+                return LRESULT(1);
+            }
 
             if win_down && key.vkCode == VK_OEM_2 {
                 // Win+/ opens the launcher; the bar knows where its button is.
@@ -114,6 +173,7 @@ unsafe extern "system" fn keyboard_proc(
                         }
                     }
                 }
+                forward_pending();
                 return CallNextHookEx(None, code, wparam, lparam);
             }
 
@@ -178,9 +238,21 @@ unsafe extern "system" fn keyboard_proc(
             }
         }
 
-        WM_KEYUP | WM_SYSKEYUP => {}
+        WM_KEYUP | WM_SYSKEYUP => {
+            // Releasing Alt picks the window the switcher is on.
+            if matches!(key.vkCode, 0x12 | 0xA4 | 0xA5) && crate::switcher::active() {
+                if let Some(app) = APP_HANDLE.get() {
+                    let app = app.clone();
+                    thread::spawn(move || crate::switcher::commit(&app));
+                }
+            }
+        }
 
         _ => {}
+    }
+
+    if matches!(event, WM_KEYDOWN | WM_SYSKEYDOWN) {
+        forward_pending();
     }
 
     CallNextHookEx(None, code, wparam, lparam)
@@ -197,6 +269,9 @@ fn is_down(vk: i32) -> bool {
 }
 
 fn mask_win_release() {
+    // A combo consumed the Win key: never send it on, and don't open Start.
+    WIN_PENDING.store(false, Ordering::SeqCst);
+
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VIRTUAL_KEY,
     };
@@ -265,3 +340,89 @@ fn resync_soon(app: AppHandle) {
         let _ = app.emit("workspace-state", state);
     });
 }
+
+const VK_TAB: u32 = 0x09;
+const VK_ESCAPE: u32 = 0x1B;
+const VK_MENU: i32 = 0x12;
+
+/// Win key state as the hook sees it. The Win key-down is held back until we
+/// know whether it starts a Riftwalker combo; if a plain key follows, it's
+/// sent on, so Windows still gets Win+E and friends.
+static WIN_HELD: AtomicBool = AtomicBool::new(false);
+/// We swallowed Win's key-down, so Windows hasn't seen it yet.
+static WIN_SWALLOWED: AtomicBool = AtomicBool::new(false);
+/// Win was pressed on its own so far, so releasing it should open Start.
+static WIN_PENDING: AtomicBool = AtomicBool::new(false);
+
+/// The result for a physical Win key event, or None to pass it on.
+fn win_key(event: u32) -> Option<LRESULT> {
+    match event {
+        WM_KEYDOWN | WM_SYSKEYDOWN => {
+            if WIN_HELD.swap(true, Ordering::SeqCst) {
+                // Auto-repeat while held.
+                return WIN_SWALLOWED.load(Ordering::SeqCst).then_some(LRESULT(1));
+            }
+            WIN_SWALLOWED.store(true, Ordering::SeqCst);
+            WIN_PENDING.store(true, Ordering::SeqCst);
+            Some(LRESULT(1))
+        }
+        WM_KEYUP | WM_SYSKEYUP => {
+            WIN_HELD.store(false, Ordering::SeqCst);
+            // Our Task View lives only while Win is held. Checked before the
+            // swallow flag, which can be out of step with what is on screen.
+            if let Some(app) = APP_HANDLE.get() {
+                if crate::popover::open_kind(app).as_deref() == Some("taskview") {
+                    let app = app.clone();
+                    thread::spawn(move || crate::switcher::cancel(&app));
+                    WIN_SWALLOWED.store(false, Ordering::SeqCst);
+                    WIN_PENDING.store(false, Ordering::SeqCst);
+                    return Some(LRESULT(1));
+                }
+            }
+            if !WIN_SWALLOWED.swap(false, Ordering::SeqCst) {
+                return None;
+            }
+            if WIN_PENDING.swap(false, Ordering::SeqCst) {
+                // Nothing else was pressed: a plain Win tap, so Start opens.
+                send_key(VK_LWIN as u16, false);
+                send_key(VK_LWIN as u16, true);
+            }
+            Some(LRESULT(1))
+        }
+        _ => None,
+    }
+}
+
+/// A plain key followed the held-back Win key: send Win down first, so
+/// Windows sees the combo.
+fn forward_pending() {
+    if WIN_PENDING.swap(false, Ordering::SeqCst) {
+        send_key(VK_LWIN as u16, false);
+        WIN_SWALLOWED.store(false, Ordering::SeqCst);
+    }
+}
+
+fn send_key(vk: u16, up: bool) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VIRTUAL_KEY,
+    };
+
+    let input = INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(vk),
+                dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() },
+                ..Default::default()
+            },
+        },
+    };
+
+    unsafe {
+        SendInput(&[input], size_of::<INPUT>() as i32);
+    }
+}
+
+
+/// The key with ~ on US layouts.
+const VK_OEM_3: u32 = 0xC0;

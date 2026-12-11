@@ -52,6 +52,8 @@ pub struct Config {
     pub terminal: String,
     /// Host the system tray (see tray.rs). Read once at startup.
     pub systray: bool,
+    /// Win+Tab is remapped to Win+F24 by PowerToys Keyboard Manager (see powertoys.rs).
+    pub take_over_win_tab: bool,
 }
 
 impl Default for Config {
@@ -63,6 +65,7 @@ impl Default for Config {
             workspace_names: Vec::new(),
             terminal: "wt.exe".into(),
             systray: true,
+            take_over_win_tab: false,
         }
     }
 }
@@ -73,6 +76,7 @@ impl Default for Config {
 pub struct ConfigPatch {
     theme: Option<String>,
     layout: Option<String>,
+    take_over_win_tab: Option<bool>,
     appearance: Option<Appearance>,
 }
 
@@ -195,6 +199,11 @@ pub fn update(app: &AppHandle, patch: ConfigPatch) -> Result<Config, String> {
 
     if let Some(theme) = patch.theme {
         config.theme = theme;
+    }
+
+    if let Some(enabled) = patch.take_over_win_tab {
+        crate::powertoys::set_win_tab(enabled)?;
+        config.take_over_win_tab = enabled;
     }
 
     if let Some(layout) = patch.layout {

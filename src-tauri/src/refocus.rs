@@ -36,7 +36,7 @@ fn desktop_of(manager: &IVirtualDesktopManager, hwnd: HWND) -> Option<GUID> {
 
 /// SetForegroundWindow only works for the process that received the last
 /// input event, so send a harmless unassigned key first.
-fn force_focus(hwnd: HWND) {
+pub fn force_focus(hwnd: HWND) {
     let key = |flags| INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {

@@ -22,6 +22,8 @@ enum Anchor {
     Below { x: f64, y: f64 },
     /// Top-left corner at a screen point (desktop menu).
     Point { x: f64, y: f64 },
+    /// Centred on the primary monitor's work area (switcher, Task View).
+    Center,
 }
 
 #[derive(Default)]
@@ -57,6 +59,7 @@ fn show(app: &AppHandle, kind: String, anchor: Anchor) -> Result<(), String> {
 }
 
 fn hide(app: &AppHandle) {
+    crate::switcher::clear();
     let popover = app.state::<Popover>();
     let mut inner = popover.0.lock().unwrap();
     if let Some(kind) = inner.kind.take() {
@@ -72,12 +75,24 @@ fn hide(app: &AppHandle) {
 
 /// Called when the popover window loses focus.
 pub fn on_blur(app: &AppHandle) {
+    // The switcher and Task View are driven by the keyboard hook, so they can
+    // lose focus freely (Esc closes them).
+    if crate::switcher::active() || crate::switcher::task_view_open() {
+        return;
+    }
     hide(app);
 }
 
 /// Opens the desktop menu at a screen point (from the mouse hook).
 pub fn open_at_point(app: &AppHandle, kind: &str, x: i32, y: i32) {
     if let Err(error) = show(app, kind.into(), Anchor::Point { x: x as f64, y: y as f64 }) {
+        eprintln!("POPOVER: {error}");
+    }
+}
+
+/// Opens a popover centred on the primary monitor (Alt+Tab switcher, Task View).
+pub fn open_centered(app: &AppHandle, kind: &str) {
+    if let Err(error) = show(app, kind.into(), Anchor::Center) {
         eprintln!("POPOVER: {error}");
     }
 }
@@ -134,16 +149,12 @@ pub fn place_popover(
     };
 
     let window = window(&app)?;
-    let (x, y) = match anchor {
-        Anchor::Below { x, y } | Anchor::Point { x, y } => (x, y),
-    };
-
-    let monitor = app
-        .monitor_from_point(x, y)
-        .ok()
-        .flatten()
-        .or_else(|| window.primary_monitor().ok().flatten())
-        .ok_or("no monitor")?;
+    let monitor = match anchor {
+        Anchor::Below { x, y } | Anchor::Point { x, y } => app.monitor_from_point(x, y).ok().flatten(),
+        Anchor::Center => None,
+    }
+    .or_else(|| window.primary_monitor().ok().flatten())
+    .ok_or("no monitor")?;
 
     let scale = monitor.scale_factor();
     let w = (width * scale).ceil();
@@ -156,6 +167,10 @@ pub fn place_popover(
     let (left, top) = match anchor {
         Anchor::Below { x, y } => (x - w / 2.0, y),
         Anchor::Point { x, y } => (x, y),
+        Anchor::Center => (
+            min_x + (max_x - min_x - w) / 2.0,
+            min_y + (max_y - min_y - h) / 2.0,
+        ),
     };
     let left = left.min(max_x - w - margin).max(min_x + margin);
     let top = top.min(max_y - h - margin).max(min_y.min(top));
@@ -172,6 +187,10 @@ pub fn place_popover(
         if let Ok(RawWindowHandle::Win32(handle)) = window.window_handle().map(|h| h.as_raw()) {
             crate::shell::hide_from_taskbar(windows::Win32::Foundation::HWND(handle.hwnd.get() as *mut _));
         }
+    }
+    let keyboard_driven = popover.0.lock().unwrap().kind.as_deref() == Some("switch");
+    if keyboard_driven {
+        return Ok(());
     }
     window.set_focus().map_err(|error| error.to_string())
 }
@@ -238,4 +257,9 @@ pub fn style_window(window: &WebviewWindow) {
             );
         }
     }
+}
+
+/// Which popover is open right now (None when hidden).
+pub fn open_kind(app: &AppHandle) -> Option<String> {
+    app.state::<Popover>().0.lock().unwrap().kind.clone()
 }

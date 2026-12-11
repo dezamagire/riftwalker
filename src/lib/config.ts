@@ -17,6 +17,7 @@ export type Config = {
 	workspaceNames: string[];
 	terminal: string;
 	systray: boolean;
+	takeOverWinTab: boolean;
 };
 
 export const getConfig = () => invoke<Config>("get_config");
@@ -25,6 +26,7 @@ export const getConfig = () => invoke<Config>("get_config");
 export const updateConfig = (patch: {
 	theme?: string;
 	layout?: Layout;
+	takeOverWinTab?: boolean;
 	appearance?: Appearance;
 }) => invoke<Config>("update_config", { patch });
 

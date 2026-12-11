@@ -40,6 +40,7 @@ import { formatTime, useMediaPosition, useWidgets, type Widgets } from "../lib/u
 import Icon from "./Icon.tsx";
 import { MediaControls } from "./bar/Media.tsx";
 import { TrayButton } from "./bar/Tray.tsx";
+import { Switcher, TaskView } from "./Switcher.tsx";
 
 const GB = 1024 ** 3;
 
@@ -51,6 +52,8 @@ const widths: Record<string, number> = {
 	net: 270,
 	ov: 210,
 	bell: 340,
+	switch: 620,
+	taskview: 1000,
 	bright: 250,
 	bt: 280,
 	battery: 260,
@@ -677,8 +680,15 @@ function Chroma({ config }: { config: Config | null }) {
 
 	if (!config || !appearance) return <div className="dim pad">Loading…</div>;
 
+	const [takeoverError, setTakeoverError] = useState<string | null>(null);
+
 	const save = (patch: Parameters<typeof updateConfig>[0]) =>
 		updateConfig(patch).catch((error) => console.error("update_config failed:", error));
+
+	const setTakeover = (enabled: boolean) =>
+		updateConfig({ takeOverWinTab: enabled })
+			.then(() => setTakeoverError(null))
+			.catch((error) => setTakeoverError(String(error)));
 
 	return (
 		<div className="chroma">
@@ -728,6 +738,21 @@ function Chroma({ config }: { config: Config | null }) {
 			</section>
 
 			<section>
+				<div className="section-label">Windows</div>
+				<label className="check">
+					<input
+						type="checkbox"
+						checked={config.takeOverWinTab}
+						onChange={(event) => setTakeover(event.target.checked)}
+					/>
+					<span>
+						Take over Win+Tab <span className="dim">(requires PowerToys)</span>
+					</span>
+				</label>
+				{takeoverError && <div className="error tiny">{takeoverError}</div>}
+			</section>
+
+			<section>
 				<div className="section-label">Shape</div>
 				{sliders.map((slider) => {
 					const value = appearance[slider.key];
@@ -765,6 +790,10 @@ function Content({ kind, widgets, config, openId }: { kind: PopoverKind; widgets
 	switch (kind) {
 		case "menu":
 			return <BarMenu />;
+		case "switch":
+			return <Switcher openId={openId} />;
+		case "taskview":
+			return <TaskView openId={openId} />;
 		case "ctx":
 			return <DesktopMenu />;
 		case "launch":

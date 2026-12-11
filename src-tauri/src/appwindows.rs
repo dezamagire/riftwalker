@@ -1,6 +1,7 @@
 use crate::foreground;
 
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 use serde::Serialize;
 use windows::core::{BOOL, GUID};
@@ -21,13 +22,13 @@ use windows::Win32::{
 #[derive(Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppWindow {
-    hwnd: isize,
+    pub hwnd: isize,
     title: String,
     app: String,
     /// 1-based desktop index; 0 when the window is on all desktops or its
     /// desktop is unknown.
     workspace: usize,
-    focused: bool,
+    pub focused: bool,
     /// The window flashed for attention and hasn't been focused since.
     urgent: bool,
     /// PNG data URL of the app's icon.
@@ -43,7 +44,7 @@ const IGNORED_CLASSES: &[&str] = &["Progman", "WorkerW", "Shell_TrayWnd", "Windo
 ///
 /// Windows on other desktops are shell-cloaked, so only app-cloaked windows
 /// (suspended UWP frames) are filtered out.
-pub fn list(
+fn list_raw(
     manager: &IVirtualDesktopManager,
     desktop_ids: &[GUID],
     names: &mut HashMap<u32, String>,
@@ -163,4 +164,55 @@ pub fn focus(hwnd: isize) -> Result<(), String> {
             Err("SetForegroundWindow was refused".to_string())
         }
     }
+}
+
+/// First-seen order: windows keep their place in the bar and Task View, and
+/// new windows go on the end.
+static STABLE: Mutex<Vec<isize>> = Mutex::new(Vec::new());
+/// Most recently focused first; Alt+Tab uses this order.
+static MRU: Mutex<Vec<isize>> = Mutex::new(Vec::new());
+
+/// Current windows in stable order, with the MRU order updated as a side effect.
+pub fn list(
+    manager: &IVirtualDesktopManager,
+    desktop_ids: &[GUID],
+    names: &mut HashMap<u32, String>,
+    icons: &mut HashMap<isize, Option<String>>,
+) -> Vec<AppWindow> {
+    let mut windows = list_raw(manager, desktop_ids, names, icons);
+    let live: Vec<isize> = windows.iter().map(|window| window.hwnd).collect();
+
+    {
+        let mut stable = STABLE.lock().unwrap();
+        stable.retain(|hwnd| live.contains(hwnd));
+        for hwnd in &live {
+            if !stable.contains(hwnd) {
+                stable.push(*hwnd);
+            }
+        }
+        windows.sort_by_key(|window| stable.iter().position(|hwnd| *hwnd == window.hwnd));
+    }
+
+    {
+        let mut mru = MRU.lock().unwrap();
+        mru.retain(|hwnd| live.contains(hwnd));
+        for hwnd in &live {
+            if !mru.contains(hwnd) {
+                mru.push(*hwnd);
+            }
+        }
+        if let Some(focused) = windows.iter().find(|window| window.focused) {
+            if let Some(pos) = mru.iter().position(|hwnd| *hwnd == focused.hwnd) {
+                let hwnd = mru.remove(pos);
+                mru.insert(0, hwnd);
+            }
+        }
+    }
+
+    windows
+}
+
+/// Window handles, most recently focused first.
+pub fn mru_order() -> Vec<isize> {
+    MRU.lock().unwrap().clone()
 }

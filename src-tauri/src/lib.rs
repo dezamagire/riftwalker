@@ -17,10 +17,12 @@ mod mouse;
 mod network;
 mod notifications;
 mod popover;
+mod powertoys;
 mod refocus;
 mod power;
 mod shell;
 mod shellhook;
+mod switcher;
 mod sysstats;
 mod tray;
 mod workspaces;
@@ -101,6 +103,7 @@ pub fn run() {
             popover::current_popover,
             popover::switch_popover,
             shell::open_settings,
+            switcher::get_switcher,
             power::get_power,
             bluetooth::get_bluetooth,
             bluetooth::set_bluetooth,
