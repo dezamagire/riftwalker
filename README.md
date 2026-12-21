@@ -1,184 +1,153 @@
-# Riftwalker
+<div align="center">
 
-> A minimal Windows workspace bar inspired by Waybar and Noctalia.
+# ✦ Riftwalker
 
-Riftwalker is a lightweight desktop bar for Windows built around **Windows Virtual Desktops**. It provides workspace switching, system information, media, tray and appearance customization in a compact interface designed to stay out of the way.
+**Workspaces and now playing for the stock Windows 11 taskbar.**
 
-The goal is simple: bring some of the workflow and visual language of Linux desktop bars to Windows without trying to turn Windows into a fake tiling window manager.
+Two small [Windhawk](https://windhawk.net) mods that give Windows the feel of a Linux bar,<br>
+without a tiling window manager or another app running in the background.
 
-## Screenshots
+![Windhawk mods](https://img.shields.io/badge/Windhawk-mods-6b4fbb?style=flat-square)
+![Windows 11 24H2](https://img.shields.io/badge/Windows%2011-24H2-0078d4?style=flat-square)
+![C++](https://img.shields.io/badge/C%2B%2B-23-00599c?style=flat-square)
+![Themes](https://img.shields.io/badge/themes-13-30d158?style=flat-square)
 
-> Screenshots coming soon.
+<br>
 
-## Features
+![The whole taskbar: workspace dots in the middle, now playing beside the tray](screenshots/taskbar.png)
 
-* **Virtual desktop workspaces**
+</div>
 
-  * Switch between Windows Virtual Desktops
-  * Workspace indicators showing active, occupied and urgent desktops
-  * `Win + 1` through `Win + 4` to switch, `Win + Shift + 1–4` to move the focused window
-  * Animated switches, including `Ctrl + Win + ←/→`
+<br>
 
-* **Windows and apps**
+## The mods
 
-  * Per-desktop window chips with real app icons; click to focus
-  * Launcher (`Win + /`) listing everything in Start's "All apps", with search and keyboard navigation
+<table>
+<tr>
+<td width="50%" valign="top">
 
-* **System status**
+### ◉ Workspaces
 
-  * Clock with a month calendar
-  * CPU and RAM with the top process
-  * Volume and mute, Wi-Fi networks, Bluetooth, brightness (laptop panels), battery
-  * Windows notifications, with clear-all
-  * Now playing from any app using Windows media controls (Spotify, browsers…), with play/pause, skip and seek
-  * System tray icons, hosted alongside Explorer's tray, behind a chevron
+<img src="screenshots/workspaces.png" alt="Workspace dots, the active one a green pill" height="44">
 
-* **Theme system**
+Your virtual desktops as pips or dots on the taskbar.
 
-  * Built-in Void theme and 9 more
-  * Live theme switching from the Chroma popover
-  * **Bar** or **Frame** layout (a thin border around the whole screen, so windows sit inside Riftwalker)
-  * Adjustable border width, border radius and background opacity
+- **Click** a pip to switch, or **scroll** over them to step through
+- **Win + 1…9** jumps to a desktop
+- **Win + Shift + 1…9** sends the focused window there
+- Remembers the **last window you used** on each desktop and focuses it again when you come back
+- Shows which desktops have windows on them
+- Custom names, like `web, code, chat`
 
-* **System integration**
+</td>
+<td width="50%" valign="top">
 
-  * Windows AppBar integration (reserves screen space)
-  * Kept out of the taskbar and Alt+Tab, visible on every desktop
-  * Bar menu on empty bar space, Riftwalker menu on right-clicking the desktop
-  * Windows-native virtual desktop APIs
+### ♫ Now Playing
 
-## Configuration
+<img src="screenshots/nowplaying.png" alt="Now playing: play glyph, title and artist" height="44">
 
-`%APPDATA%\dev.riftwalker.app\config.json`, reloaded when saved. Theme, layout and appearance are also changed from the Chroma popover.
+What's playing, on its own island just left of the tray.
 
-```json
-{
-  "theme": "void",
-  "layout": "docked",
-  "appearance": { "borderWidth": 1, "borderRadius": 8, "bgOpacity": 100 },
-  "workspaceNames": [],
-  "terminal": "wt.exe",
-  "systray": true
-}
-```
+- Works with **any player** in Windows' media controls: Spotify, browsers, Media Player…
+- **Title – artist**, optional cover art, previous / play / next and a progress line
+- **Click** to bring the player forward
+- Hides itself when nothing is playing
+- Event-driven: it never polls the player, and the progress line redraws only when it moves by a pixel
 
-## Planned
+</td>
+</tr>
+</table>
 
-Riftwalker is still in active development. Planned features include:
+<br>
 
-* More themes
-* Custom theme configuration
-* Improved multi-monitor support
-* Configurable keyboard shortcuts
-* Installer and release builds
+## Themes
 
-The feature list will probably change. This is software development, after all. Requirements have a fascinating habit of appearing after the code does.
+Both mods share the same palettes. Pick one in each mod's **theme** setting, or set your own **accent**.
 
-## Tech Stack
+| | | | |
+|---|---|---|---|
+| `void` | `nord` | `catppuccin` | `rosepine` |
+| `gruvbox` | `jade` | `tokyonight` | `everforest` |
+| `kanagawa` | `dracula` | `oneui` | `lotus` |
+| `windows` | | | |
 
-* **Tauri 2**
-* **Rust**
-* **TypeScript**
-* **React**
-* **Vite**
-* **Bun**
-* **Windows API**
+- `windows` follows your Windows accent colour and light/dark mode.
+- `lotus` is the look in the screenshots: 28px pill islands, dot workspaces that stretch into a green pill, and a compact now playing cell.
+- `oneui` is One UI 8.5 style: rounder islands with a light glass edge.
 
-Tauri provides the desktop shell and native system integration while React handles the interface. Rust is used for Windows-specific functionality such as virtual desktop management, keyboard and mouse hooks, AppBar registration, audio, media sessions, networking, notifications and the system tray. Tauri is designed around using a system webview rather than bundling a separate browser engine with the application.
+<br>
 
-## Development
+## Install
 
-### Requirements
+1. Install [Windhawk](https://windhawk.net).
+2. In Windhawk, choose **Create a new mod**, paste in [`riftwalker-workspaces.wh.cpp`](riftwalker-workspaces.wh.cpp), then **Compile** and **Enable**.
+3. Do the same for [`riftwalker-nowplaying.wh.cpp`](riftwalker-nowplaying.wh.cpp).
+4. Open each mod's **Settings** tab and pick a theme.
 
-Riftwalker currently targets **Windows 11** (virtual desktop support uses undocumented interfaces matched to 24H2).
+> [!TIP]
+> With the workspaces centred, set **Settings → Personalization → Taskbar → Taskbar behaviors → Taskbar alignment** to **Left**, so your app icons don't sit under the pips.
 
-You will need:
+<br>
 
-* Windows 11
-* Rust with the MSVC toolchain
-* Bun
-* Tauri CLI
-* Microsoft C++ Build Tools
-* WebView2
+## Settings
 
-Tauri's Windows development environment requires Microsoft C++ Build Tools and WebView2.
+<details>
+<summary><b>Workspaces</b></summary>
 
-### Clone
+| Setting | Default | What it does |
+|---|---|---|
+| `anchor` | `center` | Where the pips sit: centre, left edge, or left of the tray |
+| `offset` | `0` | Nudge them sideways, in pixels |
+| `hotkeys` | on | Win + 1…9 and Win + Shift + 1…9 |
+| `theme` | `void` | Colour theme |
+| `names` | blank | Desktop labels by position, e.g. `web,code,chat` |
+| `wheel` | on | Scroll over the pips to switch |
+| `wrap` | on | Scrolling past the last desktop wraps to the first |
+| `refocus` | on | Focus the last window used on each desktop |
+| `animate` | on | Play Windows' own slide when switching from the pips or hotkeys |
+| `island` | on | Draw the pips on their own rounded island |
+| `accent` | blank | Hex colour overriding the theme's accent |
 
-```powershell
-git clone https://github.com/dezamagire/riftwalker.git
-cd riftwalker
-```
+</details>
 
-### Install dependencies
+<details>
+<summary><b>Now Playing</b></summary>
 
-```powershell
-bun install
-```
+| Setting | Default | What it does |
+|---|---|---|
+| `theme` | `void` | Colour theme |
+| `accent` | blank | Hex colour overriding the theme's accent |
+| `art` | on | Cover art in its own squircle island |
+| `controls` | on | Previous / play-pause / next buttons |
+| `progress` | on | Thin progress line along the bottom |
+| `hidePaused` | off | Hide the island while paused |
+| `gap` | `6` | Space between the island and the tray, in pixels |
 
-### Run in development
+Compact themes like `lotus` always show just the play glyph and *title – artist*.
 
-```powershell
-bun tauri dev
-```
+</details>
 
-### Build
+<br>
 
-```powershell
-bun tauri build
-```
+## Light on your laptop
 
-Tauri can produce Windows installers such as `.msi` and NSIS setup executables through its bundling system.
+Both mods draw one small layered window each over the taskbar, with GDI+, owned by the taskbar so they follow its position and auto-hide.
 
-## Project Structure
+- **No polling.** Desktop switches and media changes come from Windows' own events.
+- **No blur.** Glass looks are faked with translucent fills.
+- **Animations stop when they finish.** The dot animation lasts 260 ms, then the timer is gone.
+- **One idle timer.** A cheap check twice a second keeps now playing beside the tray when the tray changes width.
 
-```text
-riftwalker/
-├── src/
-│   ├── components/      bar, popover and frame views
-│   ├── lib/             IPC, config and live-state hooks
-│   ├── styles/          tokens, themes, bar and widget styles
-│   ├── App.tsx
-│   └── index.css
-│
-├── src-tauri/
-│   ├── src/
-│   │   ├── appbar.rs    screen reservation
-│   │   ├── desktops.rs  virtual desktop COM interfaces
-│   │   ├── hotkeys.rs   keyboard shortcuts
-│   │   ├── popover.rs   popover window placement
-│   │   ├── tray.rs      system tray host
-│   │   ├── media.rs, audio.rs, network.rs, notifications.rs, power.rs, …
-│   │   └── lib.rs
-│   ├── capabilities/
-│   └── tauri.conf.json
-│
-├── package.json
-├── bun.lock
-└── README.md
-```
+<br>
 
-## Design
+## Limits
 
-Riftwalker intentionally follows a restrained visual direction:
+- Workspaces uses Windows' undocumented virtual desktop interfaces for **Windows 11 24H2** (build 26100). On other builds the pips don't appear; check the mod's log in Windhawk.
+- Primary taskbar only.
+- The mono themes use **JetBrains Mono**, falling back to Cascadia Mono, then Consolas. `lotus`, `oneui` and `windows` use Segoe UI.
 
-* dark interfaces
-* minimal ornamentation
-* monochrome foundations
-* selective green and purple accents
-* compact typography
-* technical rather than "gamer" aesthetics
+<br>
 
-The interface is inspired by tools such as **Waybar** and **Noctalia**, but Riftwalker is built specifically around the Windows desktop environment.
-
-## Status
-
-**Early development**
-
-The bar, its widgets and Windows Virtual Desktop integration are functional. The project is currently focused on polish, customization and multi-monitor support before a first public release.
-
-Expect rough edges. There are currently several of them. They are being domesticated.
-
-## License
-
-License information will be added before the first public release.
+<div align="center">
+<sub>Made by dezamagire · runs inside <code>explorer.exe</code> via Windhawk</sub>
+</div>
